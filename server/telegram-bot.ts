@@ -16,8 +16,8 @@ export class TelegramBotService {
       this.bot = new TelegramBot(token, { polling: true });
 
       // Add error handling for polling
-      this.bot.on('polling_error', (error) => {
-        console.error('Telegram polling error:', error.code, error.message);
+      this.bot.on('polling_error', (error: any) => {
+        console.error('Telegram polling error:', error.code || 'UNKNOWN', error.message);
       });
 
       // Log all incoming messages
@@ -160,7 +160,7 @@ export class TelegramBotService {
         passDate,
         qrCode: qrData.code,
         status: "approved",
-      });
+      } as any);
 
       const pdfBuffer = await pdfService.generatePassPDF(pass);
 
