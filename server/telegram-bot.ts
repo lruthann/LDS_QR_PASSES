@@ -12,15 +12,29 @@ export class TelegramBotService {
       return;
     }
 
-    this.bot = new TelegramBot(token, { polling: true });
+    try {
+      this.bot = new TelegramBot(token, { polling: true });
 
-    this.bot.onText(/\/start/, this.handleStart.bind(this));
-    this.bot.onText(/\/help/, this.handleHelp.bind(this));
-    this.bot.onText(/\/register/, this.handleRegister.bind(this));
-    this.bot.onText(/\/request/, this.handleRequestPass.bind(this));
-    this.bot.onText(/\/mypasses/, this.handleMyPasses.bind(this));
+      // Add error handling for polling
+      this.bot.on('polling_error', (error) => {
+        console.error('Telegram polling error:', error.code, error.message);
+      });
 
-    console.log("Telegram bot initialized successfully");
+      // Log all incoming messages
+      this.bot.on('message', (msg) => {
+        console.log(`Telegram message from ${msg.from?.username || msg.from?.id}: ${msg.text}`);
+      });
+
+      this.bot.onText(/\/start/, this.handleStart.bind(this));
+      this.bot.onText(/\/help/, this.handleHelp.bind(this));
+      this.bot.onText(/\/register/, this.handleRegister.bind(this));
+      this.bot.onText(/\/request/, this.handleRequestPass.bind(this));
+      this.bot.onText(/\/mypasses/, this.handleMyPasses.bind(this));
+
+      console.log("Telegram bot initialized successfully");
+    } catch (error) {
+      console.error("Failed to initialize Telegram bot:", error);
+    }
   }
 
   private async handleStart(msg: TelegramBot.Message) {
