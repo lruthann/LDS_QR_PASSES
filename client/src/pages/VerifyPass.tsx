@@ -1,42 +1,73 @@
 import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Search } from "lucide-react";
 import VerificationStatus from "@/components/VerificationStatus";
+import { api } from "@/lib/api";
+import { useToast } from "@/hooks/use-toast";
 
 export default function VerifyPass() {
   const [qrCode, setQrCode] = useState("");
-  const [isVerified, setIsVerified] = useState(false);
-  const [isValid, setIsValid] = useState(false);
+  const [verificationResult, setVerificationResult] = useState<any>(null);
+  const { toast } = useToast();
+
+  const verifyMutation = useMutation({
+    mutationFn: api.verification.check,
+    onSuccess: (data) => {
+      setVerificationResult(data);
+      if (data.isValid && data.pass) {
+        markAsUsedMutation.mutate(qrCode);
+      }
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Verification failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const markAsUsedMutation = useMutation({
+    mutationFn: (code: string) => api.verification.markAsUsed(code),
+  });
 
   const handleVerify = () => {
-    console.log('Verifying QR code:', qrCode);
-    setIsVerified(true);
-    setIsValid(qrCode.length > 5);
+    if (!qrCode.trim()) {
+      toast({
+        title: "Please enter a QR code",
+        variant: "destructive",
+      });
+      return;
+    }
+    verifyMutation.mutate(qrCode);
   };
 
-  if (isVerified) {
+  const handleReset = () => {
+    setVerificationResult(null);
+    setQrCode("");
+  };
+
+  if (verificationResult) {
     return (
       <div>
         <Button
           variant="outline"
-          onClick={() => {
-            setIsVerified(false);
-            setQrCode("");
-          }}
+          onClick={handleReset}
           className="mb-4"
           data-testid="button-back"
         >
           Verify Another Pass
         </Button>
         <VerificationStatus
-          isValid={isValid}
-          carNumber="ABC 1234"
-          carBrand="Toyota Camry"
-          ownerName="Ivan Petrov"
-          vipLodgeNumber="VIP-42"
-          passDate="2025-10-25"
+          isValid={verificationResult.isValid}
+          carNumber={verificationResult.pass?.carNumber}
+          carBrand={verificationResult.pass?.carBrand}
+          ownerName={verificationResult.pass?.fullName}
+          vipLodgeNumber="VIP-XX"
+          passDate={verificationResult.pass?.passDate}
         />
       </div>
     );
@@ -64,9 +95,13 @@ export default function VerifyPass() {
                   data-testid="input-qr-code"
                   onKeyDown={(e) => e.key === 'Enter' && handleVerify()}
                 />
-                <Button onClick={handleVerify} data-testid="button-verify">
+                <Button
+                  onClick={handleVerify}
+                  disabled={verifyMutation.isPending}
+                  data-testid="button-verify"
+                >
                   <Search className="w-4 h-4 mr-2" />
-                  Verify
+                  {verifyMutation.isPending ? 'Verifying...' : 'Verify'}
                 </Button>
               </div>
               <p className="text-sm text-muted-foreground">

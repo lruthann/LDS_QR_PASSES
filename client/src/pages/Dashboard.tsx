@@ -1,38 +1,26 @@
+import { useQuery } from "@tanstack/react-query";
 import { FileText, CheckCircle, Users, Clock } from "lucide-react";
 import StatsCard from "@/components/StatsCard";
 import PassRequestTable from "@/components/PassRequestTable";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { api } from "@/lib/api";
 
 export default function Dashboard() {
-  const mockPasses = [
-    {
-      id: '1',
-      fullName: 'Ivan Petrov',
-      carNumber: 'ABC 1234',
-      carBrand: 'Toyota Camry',
-      passDate: '2025-10-25',
-      status: 'approved',
-      createdAt: '2025-10-24T10:00:00Z',
-    },
-    {
-      id: '2',
-      fullName: 'Maria Sidorova',
-      carNumber: 'XYZ 5678',
-      carBrand: 'BMW X5',
-      passDate: '2025-10-26',
-      status: 'approved',
-      createdAt: '2025-10-24T11:00:00Z',
-    },
-    {
-      id: '3',
-      fullName: 'Alexey Ivanov',
-      carNumber: 'DEF 9012',
-      carBrand: 'Mercedes-Benz',
-      passDate: '2025-10-25',
-      status: 'approved',
-      createdAt: '2025-10-24T12:00:00Z',
-    },
-  ];
+  const { data: stats } = useQuery({
+    queryKey: ["/api/stats"],
+    queryFn: () => api.stats.get(),
+  });
+
+  const { data: passes = [] } = useQuery({
+    queryKey: ["/api/passes"],
+    queryFn: () => api.passes.getAll(),
+  });
+
+  const recentPasses = passes.slice(0, 5);
+
+  const handleDownload = (id: string) => {
+    window.open(api.passes.downloadPDF(id), '_blank');
+  };
 
   return (
     <div className="space-y-6">
@@ -44,25 +32,25 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatsCard
           title="Total Passes"
-          value="156"
+          value={stats?.totalPasses || 0}
           icon={FileText}
           description="All time"
         />
         <StatsCard
           title="Active Today"
-          value="24"
+          value={stats?.activeToday || 0}
           icon={CheckCircle}
           description="Valid for today"
         />
         <StatsCard
           title="Used Passes"
-          value="12"
+          value={stats?.usedPasses || 0}
           icon={Clock}
           description="Already verified"
         />
         <StatsCard
           title="Total Users"
-          value="48"
+          value={stats?.totalUsers || 0}
           icon={Users}
           description="VIP lodge members"
         />
@@ -74,9 +62,9 @@ export default function Dashboard() {
         </CardHeader>
         <CardContent>
           <PassRequestTable
-            passes={mockPasses}
+            passes={recentPasses}
             onViewDetails={(id) => console.log('View details:', id)}
-            onDownload={(id) => console.log('Download pass:', id)}
+            onDownload={handleDownload}
           />
         </CardContent>
       </Card>

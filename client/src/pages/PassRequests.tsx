@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import PassRequestTable from "@/components/PassRequestTable";
 import PassRequestForm from "@/components/PassRequestForm";
 import { Button } from "@/components/ui/button";
@@ -10,52 +11,61 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { api } from "@/lib/api";
+import { queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 export default function PassRequests() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const { toast } = useToast();
 
-  const mockPasses = [
-    {
-      id: '1',
-      fullName: 'Ivan Petrov',
-      carNumber: 'ABC 1234',
-      carBrand: 'Toyota Camry',
-      passDate: '2025-10-25',
-      status: 'approved',
-      createdAt: '2025-10-24T10:00:00Z',
+  const { data: passes = [] } = useQuery({
+    queryKey: ["/api/passes"],
+    queryFn: () => api.passes.getAll(),
+  });
+
+  const { data: users = [] } = useQuery({
+    queryKey: ["/api/users"],
+    queryFn: () => api.users.getAll(),
+  });
+
+  const createPassMutation = useMutation({
+    mutationFn: api.passes.create,
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/passes"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
+      setIsDialogOpen(false);
+      toast({
+        title: "Pass created successfully",
+        description: `Pass for ${data.carNumber} has been approved`,
+      });
+      if (data.qrCodeDataUrl) {
+        window.open(api.passes.downloadPDF(data.id), '_blank');
+      }
     },
-    {
-      id: '2',
-      fullName: 'Maria Sidorova',
-      carNumber: 'XYZ 5678',
-      carBrand: 'BMW X5',
-      passDate: '2025-10-26',
-      status: 'approved',
-      createdAt: '2025-10-24T11:00:00Z',
+    onError: (error: Error) => {
+      toast({
+        title: "Failed to create pass",
+        description: error.message,
+        variant: "destructive",
+      });
     },
-    {
-      id: '3',
-      fullName: 'Alexey Ivanov',
-      carNumber: 'DEF 9012',
-      carBrand: 'Mercedes-Benz',
-      passDate: '2025-10-25',
-      status: 'approved',
-      createdAt: '2025-10-24T12:00:00Z',
-    },
-    {
-      id: '4',
-      fullName: 'Olga Volkova',
-      carNumber: 'GHI 3456',
-      carBrand: 'Audi A4',
-      passDate: '2025-10-27',
-      status: 'approved',
-      createdAt: '2025-10-24T13:00:00Z',
-    },
-  ];
+  });
 
   const handleSubmit = (data: any) => {
-    console.log('New pass request:', data);
-    setIsDialogOpen(false);
+    const userId = users[0]?.id || 'default-user-id';
+    createPassMutation.mutate({
+      ...data,
+      userId,
+    });
+  };
+
+  const handleExport = () => {
+    window.open(api.passes.exportCSV(), '_blank');
+  };
+
+  const handleDownload = (id: string) => {
+    window.open(api.passes.downloadPDF(id), '_blank');
   };
 
   return (
@@ -66,7 +76,7 @@ export default function PassRequests() {
           <p className="text-muted-foreground mt-1">Manage all vehicle pass requests</p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" data-testid="button-export-csv">
+          <Button variant="outline" onClick={handleExport} data-testid="button-export-csv">
             <Download className="w-4 h-4 mr-2" />
             Export CSV
           </Button>
@@ -81,16 +91,19 @@ export default function PassRequests() {
               <DialogHeader>
                 <DialogTitle>Create New Pass</DialogTitle>
               </DialogHeader>
-              <PassRequestForm userId="admin-user" onSubmit={handleSubmit} />
+              <PassRequestForm
+                userId={users[0]?.id || ''}
+                onSubmit={handleSubmit}
+              />
             </DialogContent>
           </Dialog>
         </div>
       </div>
 
       <PassRequestTable
-        passes={mockPasses}
+        passes={passes}
         onViewDetails={(id) => console.log('View details:', id)}
-        onDownload={(id) => console.log('Download pass:', id)}
+        onDownload={handleDownload}
       />
     </div>
   );
