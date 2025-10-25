@@ -1,0 +1,159 @@
+# Vehicle Pass Management System
+
+## Overview
+
+This is a fully functional automated vehicle pass management system designed for VIP lodge members. The system enables users to request single-use vehicle passes through both a Telegram bot interface and web dashboard, generates QR codes for verification, and provides an administrative interface for managing users and passes. The primary use case is controlling vehicle access to restricted areas with mobile-first verification capabilities.
+
+**Project Status:** ✅ Completed and fully functional
+- All core features implemented and tested
+- Backend API fully operational
+- Frontend connected to live data
+- Telegram bot integration complete
+- E2E tests passing
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## Recent Changes (October 25, 2025)
+
+### Completed Implementation
+1. **Database Schema**: Created PostgreSQL tables (users, pass_requests, used_passes) with proper relationships and constraints
+2. **Backend Services**: 
+   - Storage layer with full CRUD operations
+   - QR code generation service (server-side UUID generation)
+   - PDF generation service for downloadable passes
+   - Telegram bot integration with commands: /register, /request, /mypasses, /help
+3. **API Routes**: RESTful endpoints for users, passes, verification, statistics, and CSV exports
+4. **Frontend Pages**: Dashboard, Pass Requests, Users, and Verify Pass pages all connected to live backend
+5. **Business Logic**: 2-passes-per-date limit enforced, single-use QR codes, pass verification flow
+
+### Key Fixes
+- Fixed pass creation to generate QR codes server-side (removed client-side requirement)
+- Updated validation schemas to omit auto-generated fields (qrCode, status, id, timestamps)
+
+## System Architecture
+
+### Frontend Architecture
+
+**Technology Stack:**
+- React with TypeScript (client-side rendering)
+- Vite as the build tool and development server
+- Wouter for client-side routing
+- TanStack Query (React Query) for server state management
+- shadcn/ui component library with Radix UI primitives
+- Tailwind CSS for styling with Material Design principles
+
+**Design System:**
+- Material Design approach focusing on clarity and mobile accessibility
+- Roboto font family for primary typography, Roboto Mono for license plates and QR codes
+- New York style variant from shadcn/ui
+- Custom CSS variables for theming with light/dark mode support
+- Mobile-first responsive design with specific breakpoints for tablets and desktop
+
+**Key UI Patterns:**
+- Dashboard with statistics cards and recent activity tables
+- Form-based pass request workflow with validation
+- QR code display and verification interface
+- Administrative tables for users and pass requests
+- Modal dialogs for creating new records
+
+### Backend Architecture
+
+**Technology Stack:**
+- Node.js with Express.js server
+- TypeScript throughout the backend
+- ESM (ES Modules) for all imports
+- Drizzle ORM for database interactions
+- Neon serverless PostgreSQL as the database provider
+
+**API Structure:**
+- RESTful API endpoints under `/api/*` prefix
+- CRUD operations for users (`/api/users`)
+- Pass request management (`/api/passes`)
+- Pass verification endpoints (`/api/verify/:code`)
+- Statistics aggregation (`/api/stats`)
+- PDF generation for downloadable passes
+
+**Core Services:**
+- `storage.ts` - Database abstraction layer implementing IStorage interface
+- `qr-service.ts` - QR code generation using the qrcode library
+- `pdf-service.ts` - PDF document generation with jsPDF
+- `telegram-bot.ts` - Telegram bot integration for user interactions
+
+**Business Logic:**
+- Users limited to 2 passes per date
+- Automatic QR code generation upon pass approval
+- Pass verification system with single-use enforcement
+- Role-based access (user vs admin)
+
+### Data Storage
+
+**Database Schema (PostgreSQL via Drizzle ORM):**
+
+1. **users** table:
+   - Stores VIP lodge member information
+   - Fields: id (UUID), fullName, telegramId (unique), vipLodgeNumber, role, createdAt
+   - Telegram ID used as unique identifier for bot integration
+
+2. **passRequests** table:
+   - Stores vehicle pass applications
+   - Fields: id (UUID), userId (FK), fullName, carNumber, carBrand, ownerPhone, passDate, status, qrCode, createdAt
+   - QR code stored as unique verification token
+
+3. **usedPasses** table:
+   - Tracks which passes have been verified and used
+   - Fields: id (UUID), passId (FK), usedAt, verifiedBy
+   - Prevents double-use of passes
+
+**Database Connection:**
+- Neon serverless PostgreSQL with WebSocket support
+- Connection pooling via @neondatabase/serverless
+- Environment variable `DATABASE_URL` required for connection
+
+### External Dependencies
+
+**Third-Party Services:**
+
+1. **Telegram Bot API**
+   - Integration via node-telegram-bot-api
+   - Bot token required via `TELEGRAM_BOT_TOKEN` environment variable
+   - Handles user registration and pass requests through chat interface
+   - Commands: /start, /help, /register, /request, /mypasses
+
+2. **Neon Database**
+   - Serverless PostgreSQL hosting
+   - WebSocket-based connection for serverless environments
+   - Requires `DATABASE_URL` environment variable
+
+**Key Libraries:**
+
+1. **QR Code Generation:**
+   - qrcode library for generating verification QR codes
+   - Generates both data URLs and buffers for embedding in PDFs
+
+2. **PDF Generation:**
+   - jsPDF for creating downloadable pass documents
+   - Embeds QR codes, vehicle information, and owner details
+
+3. **Form Validation:**
+   - Zod for runtime schema validation
+   - @hookform/resolvers for React Hook Form integration
+   - Validation schemas derived from Drizzle schemas using drizzle-zod
+
+4. **UI Components:**
+   - Extensive use of Radix UI primitives for accessibility
+   - shadcn/ui components built on top of Radix
+   - class-variance-authority for component variant styling
+
+**Development Tools:**
+- Replit-specific plugins for development environment (cartographer, dev-banner, runtime-error-modal)
+- TypeScript with strict mode enabled
+- ESBuild for production server bundling
+- Drizzle Kit for database schema migrations
+
+**Environment Variables Required:**
+- `DATABASE_URL` - PostgreSQL connection string
+- `TELEGRAM_BOT_TOKEN` - Bot authentication token (optional but recommended)
+- `REPLIT_DEV_DOMAIN` - Used for QR code verification URLs
+- `NODE_ENV` - Environment mode (development/production)
