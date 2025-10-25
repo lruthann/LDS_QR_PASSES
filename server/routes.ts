@@ -1,13 +1,247 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import { qrService } from "./qr-service";
+import { insertUserSchema, insertPassRequestSchema } from "@shared/schema";
+import { z } from "zod";
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // put application routes here
-  // prefix all routes with /api
+  app.get("/api/users", async (_req, res) => {
+    try {
+      const allUsers = await storage.getAllUsers();
+      const usersWithPassCounts = await Promise.all(
+        allUsers.map(async (user) => {
+          const passes = await storage.getPassRequestsByUserId(user.id);
+          return {
+            ...user,
+            passesCount: passes.length,
+          };
+        })
+      );
+      res.json(usersWithPassCounts);
+    } catch (error) {
+      console.error("Error fetching users:", error);
+      res.status(500).json({ error: "Failed to fetch users" });
+    }
+  });
 
-  // use storage to perform CRUD operations on the storage interface
-  // e.g. storage.insertUser(user) or storage.getUserByUsername(username)
+  app.post("/api/users", async (req, res) => {
+    try {
+      const validatedData = insertUserSchema.parse(req.body);
+      
+      const existing = await storage.getUserByTelegramId(validatedData.telegramId);
+      if (existing) {
+        return res.status(409).json({ error: "User with this Telegram ID already exists" });
+      }
+
+      const user = await storage.createUser(validatedData);
+      res.status(201).json(user);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Invalid input", details: error.errors });
+      }
+      console.error("Error creating user:", error);
+      res.status(500).json({ error: "Failed to create user" });
+    }
+  });
+
+  app.delete("/api/users/:id", async (req, res) => {
+    try {
+      await storage.deleteUser(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting user:", error);
+      res.status(500).json({ error: "Failed to delete user" });
+    }
+  });
+
+  app.get("/api/passes", async (_req, res) => {
+    try {
+      const passes = await storage.getAllPassRequests();
+      res.json(passes);
+    } catch (error) {
+      console.error("Error fetching passes:", error);
+      res.status(500).json({ error: "Failed to fetch passes" });
+    }
+  });
+
+  app.get("/api/passes/:id", async (req, res) => {
+    try {
+      const pass = await storage.getPassRequest(req.params.id);
+      if (!pass) {
+        return res.status(404).json({ error: "Pass not found" });
+      }
+      res.json(pass);
+    } catch (error) {
+      console.error("Error fetching pass:", error);
+      res.status(500).json({ error: "Failed to fetch pass" });
+    }
+  });
+
+  app.post("/api/passes", async (req, res) => {
+    try {
+      const validatedData = insertPassRequestSchema.parse(req.body);
+      
+      const passCount = await storage.getPassCountByUserAndDate(
+        validatedData.userId,
+        validatedData.passDate
+      );
+      
+      if (passCount >= 2) {
+        return res.status(400).json({ 
+          error: "Maximum 2 passes per date limit reached" 
+        });
+      }
+
+      const qrData = await qrService.generateQRCode(validatedData.userId);
+      
+      const pass = await storage.createPassRequest({
+        ...validatedData,
+        qrCode: qrData.code,
+      });
+
+      res.status(201).json({
+        ...pass,
+        qrCodeDataUrl: qrData.dataUrl,
+      });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Invalid input", details: error.errors });
+      }
+      console.error("Error creating pass:", error);
+      res.status(500).json({ error: "Failed to create pass" });
+    }
+  });
+
+  app.get("/api/verify/:qrCode", async (req, res) => {
+    try {
+      const pass = await storage.getPassRequestByQRCode(req.params.qrCode);
+      
+      if (!pass) {
+        return res.json({
+          isValid: false,
+          message: "Pass not found",
+        });
+      }
+
+      const isUsed = await storage.isPassUsed(pass.id);
+      
+      if (isUsed) {
+        return res.json({
+          isValid: false,
+          message: "Pass has already been used",
+        });
+      }
+
+      res.json({
+        isValid: true,
+        pass: {
+          id: pass.id,
+          carNumber: pass.carNumber,
+          carBrand: pass.carBrand,
+          fullName: pass.fullName,
+          passDate: pass.passDate,
+        },
+      });
+    } catch (error) {
+      console.error("Error verifying pass:", error);
+      res.status(500).json({ error: "Failed to verify pass" });
+    }
+  });
+
+  app.post("/api/verify/:qrCode/use", async (req, res) => {
+    try {
+      const pass = await storage.getPassRequestByQRCode(req.params.qrCode);
+      
+      if (!pass) {
+        return res.status(404).json({ error: "Pass not found" });
+      }
+
+      const isUsed = await storage.isPassUsed(pass.id);
+      
+      if (isUsed) {
+        return res.status(400).json({ error: "Pass has already been used" });
+      }
+
+      const verifiedBy = req.body.verifiedBy || req.headers['user-agent'];
+      const usedPass = await storage.markPassAsUsed(pass.id, verifiedBy);
+      
+      res.json(usedPass);
+    } catch (error) {
+      console.error("Error marking pass as used:", error);
+      res.status(500).json({ error: "Failed to mark pass as used" });
+    }
+  });
+
+  app.get("/api/stats", async (_req, res) => {
+    try {
+      const allPasses = await storage.getAllPassRequests();
+      const allUsers = await storage.getAllUsers();
+      const allUsedPasses = await storage.getAllUsedPasses();
+      
+      const today = new Date().toISOString().split('T')[0];
+      const todayPasses = allPasses.filter(p => p.passDate === today);
+
+      res.json({
+        totalPasses: allPasses.length,
+        activeToday: todayPasses.length,
+        usedPasses: allUsedPasses.length,
+        totalUsers: allUsers.length,
+      });
+    } catch (error) {
+      console.error("Error fetching stats:", error);
+      res.status(500).json({ error: "Failed to fetch stats" });
+    }
+  });
+
+  app.get("/api/export/passes", async (_req, res) => {
+    try {
+      const passes = await storage.getAllPassRequests();
+      
+      const csv = [
+        'ID,User ID,Full Name,Car Number,Car Brand,Owner Phone,Pass Date,Status,Created At',
+        ...passes.map(p => 
+          `"${p.id}","${p.userId}","${p.fullName}","${p.carNumber}","${p.carBrand}","${p.ownerPhone}","${p.passDate}","${p.status}","${p.createdAt}"`
+        )
+      ].join('\n');
+
+      res.setHeader('Content-Type', 'text/csv');
+      res.setHeader('Content-Disposition', 'attachment; filename=passes.csv');
+      res.send(csv);
+    } catch (error) {
+      console.error("Error exporting passes:", error);
+      res.status(500).json({ error: "Failed to export passes" });
+    }
+  });
+
+  app.get("/api/export/users", async (_req, res) => {
+    try {
+      const allUsers = await storage.getAllUsers();
+      const usersWithPassCounts = await Promise.all(
+        allUsers.map(async (user) => {
+          const passes = await storage.getPassRequestsByUserId(user.id);
+          return {
+            ...user,
+            passesCount: passes.length,
+          };
+        })
+      );
+      
+      const csv = [
+        'ID,Full Name,Telegram ID,VIP Lodge Number,Role,Passes Count,Created At',
+        ...usersWithPassCounts.map(u => 
+          `"${u.id}","${u.fullName}","${u.telegramId}","${u.vipLodgeNumber}","${u.role}","${u.passesCount}","${u.createdAt}"`
+        )
+      ].join('\n');
+
+      res.setHeader('Content-Type', 'text/csv');
+      res.setHeader('Content-Disposition', 'attachment; filename=users.csv');
+      res.send(csv);
+    } catch (error) {
+      console.error("Error exporting users:", error);
+      res.status(500).json({ error: "Failed to export users" });
+    }
+  });
 
   const httpServer = createServer(app);
 

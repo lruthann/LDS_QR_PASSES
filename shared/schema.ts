@@ -40,7 +40,6 @@ export const insertUserSchema = createInsertSchema(users).omit({
 export const insertPassRequestSchema = createInsertSchema(passRequests).omit({
   id: true,
   createdAt: true,
-  qrCode: true,
 });
 
 export const insertUsedPassSchema = createInsertSchema(usedPasses).omit({
