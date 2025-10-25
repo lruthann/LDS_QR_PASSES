@@ -1,8 +1,13 @@
 import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
+import { telegramBotService } from "./telegram-bot";
 
 const app = express();
+
+if (process.env.TELEGRAM_BOT_TOKEN) {
+  telegramBotService.initialize(process.env.TELEGRAM_BOT_TOKEN);
+}
 
 declare module 'http' {
   interface IncomingMessage {
