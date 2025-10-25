@@ -1,38 +1,101 @@
-import { type User, type InsertUser } from "@shared/schema";
+import { type User, type InsertUser, type PassRequest, type InsertPassRequest, type UsedPass, type InsertUsedPass } from "@shared/schema";
+import { users, passRequests, usedPasses } from "@shared/schema";
+import { db } from "./db";
+import { eq, and, sql } from "drizzle-orm";
 import { randomUUID } from "crypto";
-
-// modify the interface with any CRUD methods
-// you might need
 
 export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
+  getUserByTelegramId(telegramId: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
+  getAllUsers(): Promise<User[]>;
+  deleteUser(id: string): Promise<void>;
+  
+  createPassRequest(pass: InsertPassRequest): Promise<PassRequest>;
+  getPassRequest(id: string): Promise<PassRequest | undefined>;
+  getPassRequestByQRCode(qrCode: string): Promise<PassRequest | undefined>;
+  getAllPassRequests(): Promise<PassRequest[]>;
+  getPassRequestsByUserId(userId: string): Promise<PassRequest[]>;
+  getPassRequestsByDate(date: string): Promise<PassRequest[]>;
+  getPassCountByUserAndDate(userId: string, date: string): Promise<number>;
+  
+  markPassAsUsed(passId: string, verifiedBy?: string): Promise<UsedPass>;
+  isPassUsed(passId: string): Promise<boolean>;
+  getAllUsedPasses(): Promise<UsedPass[]>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<string, User>;
-
-  constructor() {
-    this.users = new Map();
-  }
-
+export class DatabaseStorage implements IStorage {
   async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+    const result = await db.select().from(users).where(eq(users.id, id)).limit(1);
+    return result[0];
   }
 
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+  async getUserByTelegramId(telegramId: string): Promise<User | undefined> {
+    const result = await db.select().from(users).where(eq(users.telegramId, telegramId)).limit(1);
+    return result[0];
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
-    return user;
+    const result = await db.insert(users).values(insertUser).returning();
+    return result[0];
+  }
+
+  async getAllUsers(): Promise<User[]> {
+    return await db.select().from(users);
+  }
+
+  async deleteUser(id: string): Promise<void> {
+    await db.delete(users).where(eq(users.id, id));
+  }
+
+  async createPassRequest(insertPass: InsertPassRequest): Promise<PassRequest> {
+    const result = await db.insert(passRequests).values([insertPass]).returning();
+    return result[0];
+  }
+
+  async getPassRequest(id: string): Promise<PassRequest | undefined> {
+    const result = await db.select().from(passRequests).where(eq(passRequests.id, id)).limit(1);
+    return result[0];
+  }
+
+  async getPassRequestByQRCode(qrCode: string): Promise<PassRequest | undefined> {
+    const result = await db.select().from(passRequests).where(eq(passRequests.qrCode, qrCode)).limit(1);
+    return result[0];
+  }
+
+  async getAllPassRequests(): Promise<PassRequest[]> {
+    return await db.select().from(passRequests);
+  }
+
+  async getPassRequestsByUserId(userId: string): Promise<PassRequest[]> {
+    return await db.select().from(passRequests).where(eq(passRequests.userId, userId));
+  }
+
+  async getPassRequestsByDate(date: string): Promise<PassRequest[]> {
+    return await db.select().from(passRequests).where(eq(passRequests.passDate, date));
+  }
+
+  async getPassCountByUserAndDate(userId: string, date: string): Promise<number> {
+    const result = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(passRequests)
+      .where(and(eq(passRequests.userId, userId), eq(passRequests.passDate, date)));
+    return Number(result[0]?.count || 0);
+  }
+
+  async markPassAsUsed(passId: string, verifiedBy?: string): Promise<UsedPass> {
+    const result = await db.insert(usedPasses).values({ passId, verifiedBy }).returning();
+    return result[0];
+  }
+
+  async isPassUsed(passId: string): Promise<boolean> {
+    const result = await db.select().from(usedPasses).where(eq(usedPasses.passId, passId)).limit(1);
+    return result.length > 0;
+  }
+
+  async getAllUsedPasses(): Promise<UsedPass[]> {
+    return await db.select().from(usedPasses);
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();
