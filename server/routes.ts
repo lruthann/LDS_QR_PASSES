@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { qrService } from "./qr-service";
+import { telegramBotService } from "./telegram-bot";
 import { insertUserSchema, insertPassRequestSchema } from "@shared/schema";
 import { z } from "zod";
 
@@ -259,6 +260,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error generating PDF:", error);
       res.status(500).json({ error: "Failed to generate PDF" });
+    }
+  });
+
+  app.post("/api/telegram/webhook", async (req, res) => {
+    try {
+      console.log("Telegram webhook received:", JSON.stringify(req.body).substring(0, 100));
+      await telegramBotService.handleWebhookUpdate(req.body);
+      res.sendStatus(200);
+    } catch (error) {
+      console.error("Error handling Telegram webhook:", error);
+      res.sendStatus(500);
     }
   });
 

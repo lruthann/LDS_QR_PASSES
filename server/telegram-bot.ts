@@ -5,6 +5,7 @@ import { pdfService } from "./pdf-service";
 
 export class TelegramBotService {
   private bot: TelegramBot | null = null;
+  private token: string = "";
 
   initialize(token: string) {
     if (!token) {
@@ -13,27 +14,55 @@ export class TelegramBotService {
     }
 
     try {
-      this.bot = new TelegramBot(token, { polling: true });
+      this.token = token;
+      // Use webhook instead of polling for Replit
+      this.bot = new TelegramBot(token);
 
-      // Add error handling for polling
-      this.bot.on('polling_error', (error: any) => {
-        console.error('Telegram polling error:', error.code || 'UNKNOWN', error.message);
-      });
-
-      // Log all incoming messages
-      this.bot.on('message', (msg) => {
-        console.log(`Telegram message from ${msg.from?.username || msg.from?.id}: ${msg.text}`);
-      });
-
-      this.bot.onText(/\/start/, this.handleStart.bind(this));
-      this.bot.onText(/\/help/, this.handleHelp.bind(this));
-      this.bot.onText(/\/register/, this.handleRegister.bind(this));
-      this.bot.onText(/\/request/, this.handleRequestPass.bind(this));
-      this.bot.onText(/\/mypasses/, this.handleMyPasses.bind(this));
-
-      console.log("Telegram bot initialized successfully");
+      console.log("Telegram bot initialized successfully (webhook mode)");
     } catch (error) {
       console.error("Failed to initialize Telegram bot:", error);
+    }
+  }
+
+  async setupWebhook(domain: string) {
+    if (!this.bot || !this.token) {
+      console.warn("Bot not initialized, cannot setup webhook");
+      return;
+    }
+
+    try {
+      const webhookUrl = `https://${domain}/api/telegram/webhook`;
+      await this.bot.setWebHook(webhookUrl);
+      console.log(`Telegram webhook set to: ${webhookUrl}`);
+    } catch (error) {
+      console.error("Failed to setup webhook:", error);
+    }
+  }
+
+  async handleWebhookUpdate(update: any) {
+    if (!this.bot) return;
+
+    try {
+      const message = update.message;
+      if (!message) return;
+
+      console.log(`Telegram message from ${message.from?.username || message.from?.id}: ${message.text}`);
+
+      const text = message.text || "";
+
+      if (text.startsWith('/start')) {
+        await this.handleStart(message);
+      } else if (text.startsWith('/help')) {
+        await this.handleHelp(message);
+      } else if (text.startsWith('/register')) {
+        await this.handleRegister(message);
+      } else if (text.startsWith('/request')) {
+        await this.handleRequestPass(message);
+      } else if (text.startsWith('/mypasses')) {
+        await this.handleMyPasses(message);
+      }
+    } catch (error) {
+      console.error("Error handling webhook update:", error);
     }
   }
 

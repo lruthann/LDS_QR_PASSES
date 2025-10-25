@@ -80,7 +80,18 @@ app.use((req, res, next) => {
     port,
     host: "0.0.0.0",
     reusePort: true,
-  }, () => {
+  }, async () => {
     log(`serving on port ${port}`);
+    
+    // Setup Telegram webhook after server starts
+    if (process.env.TELEGRAM_BOT_TOKEN && process.env.REPLIT_DEV_DOMAIN) {
+      setTimeout(async () => {
+        try {
+          await telegramBotService.setupWebhook(process.env.REPLIT_DEV_DOMAIN!);
+        } catch (error) {
+          log(`Failed to setup Telegram webhook: ${error}`);
+        }
+      }, 2000);
+    }
   });
 })();
