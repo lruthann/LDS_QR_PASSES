@@ -32,8 +32,17 @@ export class TelegramBotService {
 
     try {
       const webhookUrl = `https://${domain}/api/telegram/webhook`;
+      
+      // Delete existing webhook first
+      await this.bot.deleteWebHook();
+      
+      // Set new webhook
       await this.bot.setWebHook(webhookUrl);
       console.log(`Telegram webhook set to: ${webhookUrl}`);
+      
+      // Verify webhook info
+      const info = await this.bot.getWebHookInfo();
+      console.log("Webhook info:", JSON.stringify(info, null, 2));
     } catch (error) {
       console.error("Failed to setup webhook:", error);
     }
