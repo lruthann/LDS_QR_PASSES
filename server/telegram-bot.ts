@@ -15,6 +15,8 @@ export class TelegramBotService {
 
     try {
       this.token = token;
+      console.log("Initializing Telegram bot with token:", token.substring(0, 10) + "...");
+      
       // Use webhook instead of polling for Replit
       this.bot = new TelegramBot(token);
 
@@ -31,6 +33,10 @@ export class TelegramBotService {
     }
 
     try {
+      // First check if bot is working
+      const me = await this.bot.getMe();
+      console.log("Bot info:", JSON.stringify(me, null, 2));
+      
       const webhookUrl = `https://${domain}/api/telegram/webhook`;
       
       // Delete existing webhook first
@@ -43,6 +49,10 @@ export class TelegramBotService {
       // Verify webhook info
       const info = await this.bot.getWebHookInfo();
       console.log("Webhook info:", JSON.stringify(info, null, 2));
+      
+      if (info.last_error_message) {
+        console.error("❌ Webhook error:", info.last_error_message);
+      }
     } catch (error) {
       console.error("Failed to setup webhook:", error);
     }
