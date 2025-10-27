@@ -5,8 +5,8 @@ import { telegramBotService } from "./telegram-bot";
 
 const app = express();
 
-if (process.env.TELEGRAM_BOT_TOKEN) {
-  telegramBotService.initialize(process.env.TELEGRAM_BOT_TOKEN);
+if (process.env.TELEGRAM_LDS_PASS_BOT_TOKEN) {
+  telegramBotService.initialize(process.env.TELEGRAM_LDS_PASS_BOT_TOKEN);
 }
 
 declare module 'http' {
@@ -84,7 +84,7 @@ app.use((req, res, next) => {
     log(`serving on port ${port}`);
     
     // Setup Telegram webhook after server starts
-    if (process.env.TELEGRAM_BOT_TOKEN && process.env.REPLIT_DEV_DOMAIN) {
+    if (process.env.TELEGRAM_LDS_PASS_BOT_TOKEN && process.env.REPLIT_DEV_DOMAIN) {
       setTimeout(async () => {
         try {
           await telegramBotService.setupWebhook(process.env.REPLIT_DEV_DOMAIN!);
