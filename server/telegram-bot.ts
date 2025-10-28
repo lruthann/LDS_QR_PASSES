@@ -91,12 +91,12 @@ export class TelegramBotService {
     const chatId = msg.chat.id;
     await this.bot.sendMessage(
       chatId,
-      `Welcome to Vehicle Pass Management System!\n\n` +
-      `Available commands:\n` +
-      `/register - Register as a new user\n` +
-      `/request - Request a new vehicle pass\n` +
-      `/mypasses - View your passes\n` +
-      `/help - Show this help message`
+      `Добро пожаловать в систему управления пропусками!\n\n` +
+      `Доступные команды:\n` +
+      `/register - Регистрация нового пользователя\n` +
+      `/request - Запросить пропуск на автомобиль\n` +
+      `/mypasses - Просмотреть мои пропуска\n` +
+      `/help - Показать справку`
     );
   }
 
@@ -106,15 +106,15 @@ export class TelegramBotService {
     const chatId = msg.chat.id;
     await this.bot.sendMessage(
       chatId,
-      `Vehicle Pass Management System\n\n` +
-      `Commands:\n` +
-      `/register - Register with your full name and VIP lodge number\n` +
-      `Format: /register Full Name, VIP-XX\n\n` +
-      `/request - Request a new vehicle pass\n` +
-      `Format: /request Full Name, License Plate, Car Brand, Phone, YYYY-MM-DD\n` +
-      `Example: /request Ivan Petrov, ABC 1234, Toyota Camry, +7 999 123-45-67, 2025-10-25\n\n` +
-      `/mypasses - View all your passes\n\n` +
-      `Note: You can request maximum 2 passes per date.`
+      `Система управления пропусками\n\n` +
+      `Команды:\n` +
+      `/register - Регистрация с указанием ФИО и номера VIP-ложи\n` +
+      `Формат: /register ФИО, VIP-XX\n\n` +
+      `/request - Запрос пропуска на автомобиль\n` +
+      `Формат: /request ФИО, Гос. номер, Марка авто, Телефон, ГГГГ-ММ-ДД\n` +
+      `Пример: /request Иван Петров, А123БВ, Toyota Camry, +7 999 123-45-67, 2025-10-25\n\n` +
+      `/mypasses - Просмотр всех моих пропусков\n\n` +
+      `Примечание: Вы можете запросить максимум 2 пропуска на одну дату.`
     );
   }
 
@@ -128,7 +128,7 @@ export class TelegramBotService {
     if (parts.length < 2) {
       await this.bot.sendMessage(
         chatId,
-        `Invalid format. Please use:\n/register Full Name, VIP-XX`
+        `Неверный формат. Используйте:\n/register ФИО, VIP-XX`
       );
       return;
     }
@@ -139,7 +139,7 @@ export class TelegramBotService {
     try {
       const existing = await storage.getUserByTelegramId(telegramId);
       if (existing) {
-        await this.bot.sendMessage(chatId, "You are already registered!");
+        await this.bot.sendMessage(chatId, "Вы уже зарегистрированы!");
         return;
       }
 
@@ -152,11 +152,11 @@ export class TelegramBotService {
 
       await this.bot.sendMessage(
         chatId,
-        `✅ Registration successful!\n\nName: ${user.fullName}\nVIP Lodge: ${user.vipLodgeNumber}\n\nYou can now request vehicle passes using /request`
+        `✅ Регистрация успешна!\n\nИмя: ${user.fullName}\nVIP-ложа: ${user.vipLodgeNumber}\n\nТеперь вы можете запросить пропуск с помощью /request`
       );
     } catch (error) {
       console.error("Registration error:", error);
-      await this.bot.sendMessage(chatId, "❌ Registration failed. Please try again.");
+      await this.bot.sendMessage(chatId, "❌ Ошибка регистрации. Пожалуйста, попробуйте снова.");
     }
   }
 
@@ -170,7 +170,7 @@ export class TelegramBotService {
     if (parts.length < 5) {
       await this.bot.sendMessage(
         chatId,
-        `Invalid format. Please use:\n/request Full Name, License Plate, Car Brand, Phone, YYYY-MM-DD\n\nExample:\n/request Ivan Petrov, ABC 1234, Toyota Camry, +7 999 123-45-67, 2025-10-25`
+        `Неверный формат. Используйте:\n/request ФИО, Гос. номер, Марка авто, Телефон, ГГГГ-ММ-ДД\n\nПример:\n/request Иван Петров, А123БВ, Toyota Camry, +7 999 123-45-67, 2025-10-25`
       );
       return;
     }
@@ -183,7 +183,7 @@ export class TelegramBotService {
       if (!user) {
         await this.bot.sendMessage(
           chatId,
-          "❌ You need to register first. Use /register"
+          "❌ Сначала необходимо зарегистрироваться. Используйте /register"
         );
         return;
       }
@@ -192,7 +192,7 @@ export class TelegramBotService {
       if (passCount >= 2) {
         await this.bot.sendMessage(
           chatId,
-          "❌ You have already requested 2 passes for this date. Maximum limit reached."
+          "❌ Вы уже запросили 2 пропуска на эту дату. Достигнут максимальный лимит."
         );
         return;
       }
@@ -214,17 +214,17 @@ export class TelegramBotService {
 
       await this.bot.sendMessage(
         chatId,
-        `✅ Pass approved!\n\nLicense Plate: ${carNumber}\nCar: ${carBrand}\nDate: ${passDate}\n\nYour pass is attached below.`
+        `✅ Пропуск одобрен!\n\nГос. номер: ${carNumber}\nАвтомобиль: ${carBrand}\nДата: ${passDate}\n\nВаш пропуск во вложении ниже.`
       );
 
       await this.bot.sendDocument(chatId, pdfBuffer, {}, {
-        filename: `pass-${carNumber}.pdf`,
+        filename: `propusk-${carNumber}.pdf`,
         contentType: 'application/pdf',
       });
 
     } catch (error) {
       console.error("Pass request error:", error);
-      await this.bot.sendMessage(chatId, "❌ Failed to create pass. Please try again.");
+      await this.bot.sendMessage(chatId, "❌ Не удалось создать пропуск. Пожалуйста, попробуйте снова.");
     }
   }
 
@@ -239,7 +239,7 @@ export class TelegramBotService {
       if (!user) {
         await this.bot.sendMessage(
           chatId,
-          "❌ You need to register first. Use /register"
+          "❌ Сначала необходимо зарегистрироваться. Используйте /register"
         );
         return;
       }
@@ -247,21 +247,28 @@ export class TelegramBotService {
       const passes = await storage.getPassRequestsByUserId(user.id);
 
       if (passes.length === 0) {
-        await this.bot.sendMessage(chatId, "You don't have any passes yet. Use /request to create one.");
+        await this.bot.sendMessage(chatId, "У вас пока нет пропусков. Используйте /request для создания пропуска.");
         return;
       }
 
+      const statusMap: Record<string, string> = {
+        'pending': 'ожидает',
+        'approved': 'одобрен',
+        'rejected': 'отклонён',
+        'used': 'использован'
+      };
+
       const passList = passes.map((p, i) => 
-        `${i + 1}. ${p.carNumber} - ${p.carBrand}\n   Date: ${p.passDate}\n   Status: ${p.status}`
+        `${i + 1}. ${p.carNumber} - ${p.carBrand}\n   Дата: ${p.passDate}\n   Статус: ${statusMap[p.status] || p.status}`
       ).join('\n\n');
 
       await this.bot.sendMessage(
         chatId,
-        `Your passes:\n\n${passList}`
+        `Ваши пропуска:\n\n${passList}`
       );
     } catch (error) {
       console.error("My passes error:", error);
-      await this.bot.sendMessage(chatId, "❌ Failed to fetch passes. Please try again.");
+      await this.bot.sendMessage(chatId, "❌ Не удалось получить пропуска. Пожалуйста, попробуйте снова.");
     }
   }
 }
