@@ -14,6 +14,7 @@ export interface IStorage {
   createPassRequest(pass: InsertPassRequest): Promise<PassRequest>;
   getPassRequest(id: string): Promise<PassRequest | undefined>;
   getPassRequestByQRCode(qrCode: string): Promise<PassRequest | undefined>;
+  getDuplicatePassRequest(userId: string, carNumber: string, passDate: string): Promise<PassRequest | undefined>;
   getAllPassRequests(): Promise<PassRequest[]>;
   getPassRequestsByUserId(userId: string): Promise<PassRequest[]>;
   getPassRequestsByDate(date: string): Promise<PassRequest[]>;
@@ -60,6 +61,21 @@ export class DatabaseStorage implements IStorage {
 
   async getPassRequestByQRCode(qrCode: string): Promise<PassRequest | undefined> {
     const result = await db.select().from(passRequests).where(eq(passRequests.qrCode, qrCode)).limit(1);
+    return result[0];
+  }
+
+  async getDuplicatePassRequest(userId: string, carNumber: string, passDate: string): Promise<PassRequest | undefined> {
+    const result = await db
+      .select()
+      .from(passRequests)
+      .where(
+        and(
+          eq(passRequests.userId, userId),
+          eq(passRequests.carNumber, carNumber),
+          eq(passRequests.passDate, passDate)
+        )
+      )
+      .limit(1);
     return result[0];
   }
 

@@ -18,6 +18,12 @@ Preferred communication style: Simple, everyday language.
 ## Recent Changes (October 28, 2025)
 
 ### Latest Update
+- **Duplicate Pass Detection**: Added validation to prevent duplicate pass requests
+  - System now checks if user already requested a pass for the same car on the same date
+  - Shows clear message: "Вы уже направляли запрос на пропуск для этого автомобиля на указанную дату"
+  - Applied to both Telegram bot and web API
+  - Works before the 2-passes-per-date limit check
+
 - **Simplified PDF Pass Format**: PDF now contains only QR code for scanning
   - PDF passes display only the QR code (no text labels to avoid font issues)
   - QR code is centered and large (150mm x 150mm) for easy scanning
@@ -95,7 +101,8 @@ Preferred communication style: Simple, everyday language.
 - `telegram-bot.ts` - Telegram bot integration for user interactions
 
 **Business Logic:**
-- Users limited to 2 passes per date
+- Duplicate pass detection: prevents requesting a pass for the same car on the same date
+- Users limited to 2 passes per date (different cars allowed)
 - Automatic QR code generation upon pass approval
 - Pass verification system with single-use enforcement
 - Role-based access (user vs admin)
