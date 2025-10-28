@@ -18,18 +18,20 @@ Preferred communication style: Simple, everyday language.
 ## Recent Changes (October 28, 2025)
 
 ### Latest Update
-- **CSV Format Migration**: Replaced PDF pass generation with CSV format for full Cyrillic support
-  - Individual passes now download as CSV files with proper UTF-8 encoding
-  - Telegram bot sends CSV documents instead of PDF
-  - All pass data displayed in Russian (Cyrillic characters)
-  - Updated `/api/passes/:id/download` endpoint to serve CSV
+- **Simplified PDF Pass Format**: PDF now contains only QR code for scanning
+  - PDF passes display only the QR code (no text labels to avoid font issues)
+  - QR code is centered and large (150mm x 150mm) for easy scanning
+  - CSV exports still available with full Cyrillic support for data viewing
+  - Telegram bot sends PDF with QR code for verification
+  - Updated `/api/passes/:id/download` endpoint to serve PDF with QR only
 
 ### Completed Implementation
 1. **Database Schema**: Created PostgreSQL tables (users, pass_requests, used_passes) with proper relationships and constraints
 2. **Backend Services**: 
    - Storage layer with full CRUD operations
    - QR code generation service (server-side UUID generation)
-   - CSV generation service for downloadable passes (replaced PDF)
+   - PDF generation service for QR-only passes (no text)
+   - CSV generation service for data exports with full Cyrillic support
    - Telegram bot integration with commands: /register, /request, /mypasses, /help
 3. **API Routes**: RESTful endpoints for users, passes, verification, statistics, and CSV exports
 4. **Frontend Pages**: Dashboard, Pass Requests, Users, and Verify Pass pages all connected to live backend
@@ -38,7 +40,8 @@ Preferred communication style: Simple, everyday language.
 ### Key Fixes
 - Fixed pass creation to generate QR codes server-side (removed client-side requirement)
 - Updated validation schemas to omit auto-generated fields (qrCode, status, id, timestamps)
-- Migrated from PDF to CSV format due to jsPDF Cyrillic limitations
+- Simplified PDF to show only QR code (no text) to avoid font issues with Cyrillic
+- CSV exports available for viewing pass data with full Cyrillic support
 
 ## System Architecture
 
@@ -87,6 +90,7 @@ Preferred communication style: Simple, everyday language.
 **Core Services:**
 - `storage.ts` - Database abstraction layer implementing IStorage interface
 - `qr-service.ts` - QR code generation using the qrcode library
+- `pdf-service.ts` - PDF document generation with QR code only (no text)
 - `csv-service.ts` - CSV document generation with full UTF-8 Cyrillic support
 - `telegram-bot.ts` - Telegram bot integration for user interactions
 

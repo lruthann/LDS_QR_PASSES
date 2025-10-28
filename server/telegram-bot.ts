@@ -209,17 +209,17 @@ export class TelegramBotService {
         status: "approved",
       } as any);
 
-      const { csvService } = await import("./csv-service");
-      const csvBuffer = await csvService.generatePassCSV(pass);
+      const { pdfService } = await import("./pdf-service");
+      const pdfBuffer = await pdfService.generatePassPDF(pass);
 
       await this.bot.sendMessage(
         chatId,
-        `✅ Пропуск одобрен!\n\nГос. номер: ${carNumber}\nАвтомобиль: ${carBrand}\nДата: ${passDate}\n\nВаш пропуск во вложении ниже.`
+        `✅ Пропуск одобрен!\n\nГос. номер: ${carNumber}\nАвтомобиль: ${carBrand}\nДата: ${passDate}\n\nВаш пропуск с QR-кодом во вложении ниже.`
       );
 
-      await this.bot.sendDocument(chatId, csvBuffer, {}, {
-        filename: `propusk-${carNumber}.csv`,
-        contentType: 'text/csv',
+      await this.bot.sendDocument(chatId, pdfBuffer, {}, {
+        filename: `propusk-${carNumber}.pdf`,
+        contentType: 'application/pdf',
       });
 
     } catch (error) {
