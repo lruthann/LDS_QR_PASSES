@@ -263,15 +263,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: "Pass not found" });
       }
 
-      const { pdfService } = await import("./pdf-service");
-      const pdfBuffer = await pdfService.generatePassPDF(pass);
+      const { csvService } = await import("./csv-service");
+      const csvBuffer = await csvService.generatePassCSV(pass);
 
-      res.setHeader('Content-Type', 'application/pdf');
-      res.setHeader('Content-Disposition', `attachment; filename=pass-${pass.carNumber}.pdf`);
-      res.send(pdfBuffer);
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename=propusk-${pass.carNumber}.csv`);
+      res.send(csvBuffer);
     } catch (error) {
-      console.error("Error generating PDF:", error);
-      res.status(500).json({ error: "Failed to generate PDF" });
+      console.error("Error generating CSV:", error);
+      res.status(500).json({ error: "Failed to generate CSV" });
     }
   });
 

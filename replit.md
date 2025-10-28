@@ -15,14 +15,21 @@ This is a fully functional automated vehicle pass management system designed for
 
 Preferred communication style: Simple, everyday language.
 
-## Recent Changes (October 25, 2025)
+## Recent Changes (October 28, 2025)
+
+### Latest Update
+- **CSV Format Migration**: Replaced PDF pass generation with CSV format for full Cyrillic support
+  - Individual passes now download as CSV files with proper UTF-8 encoding
+  - Telegram bot sends CSV documents instead of PDF
+  - All pass data displayed in Russian (Cyrillic characters)
+  - Updated `/api/passes/:id/download` endpoint to serve CSV
 
 ### Completed Implementation
 1. **Database Schema**: Created PostgreSQL tables (users, pass_requests, used_passes) with proper relationships and constraints
 2. **Backend Services**: 
    - Storage layer with full CRUD operations
    - QR code generation service (server-side UUID generation)
-   - PDF generation service for downloadable passes
+   - CSV generation service for downloadable passes (replaced PDF)
    - Telegram bot integration with commands: /register, /request, /mypasses, /help
 3. **API Routes**: RESTful endpoints for users, passes, verification, statistics, and CSV exports
 4. **Frontend Pages**: Dashboard, Pass Requests, Users, and Verify Pass pages all connected to live backend
@@ -31,6 +38,7 @@ Preferred communication style: Simple, everyday language.
 ### Key Fixes
 - Fixed pass creation to generate QR codes server-side (removed client-side requirement)
 - Updated validation schemas to omit auto-generated fields (qrCode, status, id, timestamps)
+- Migrated from PDF to CSV format due to jsPDF Cyrillic limitations
 
 ## System Architecture
 
@@ -73,12 +81,13 @@ Preferred communication style: Simple, everyday language.
 - Pass request management (`/api/passes`)
 - Pass verification endpoints (`/api/verify/:code`)
 - Statistics aggregation (`/api/stats`)
-- PDF generation for downloadable passes
+- CSV generation for downloadable passes (`/api/passes/:id/download`)
+- Bulk CSV exports (`/api/export/passes`, `/api/export/users`)
 
 **Core Services:**
 - `storage.ts` - Database abstraction layer implementing IStorage interface
 - `qr-service.ts` - QR code generation using the qrcode library
-- `pdf-service.ts` - PDF document generation with jsPDF
+- `csv-service.ts` - CSV document generation with full UTF-8 Cyrillic support
 - `telegram-bot.ts` - Telegram bot integration for user interactions
 
 **Business Logic:**

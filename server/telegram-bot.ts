@@ -1,7 +1,6 @@
 import TelegramBot from "node-telegram-bot-api";
 import { storage } from "./storage";
 import { qrService } from "./qr-service";
-import { pdfService } from "./pdf-service";
 
 export class TelegramBotService {
   private bot: TelegramBot | null = null;
@@ -210,16 +209,17 @@ export class TelegramBotService {
         status: "approved",
       } as any);
 
-      const pdfBuffer = await pdfService.generatePassPDF(pass);
+      const { csvService } = await import("./csv-service");
+      const csvBuffer = await csvService.generatePassCSV(pass);
 
       await this.bot.sendMessage(
         chatId,
         `✅ Пропуск одобрен!\n\nГос. номер: ${carNumber}\nАвтомобиль: ${carBrand}\nДата: ${passDate}\n\nВаш пропуск во вложении ниже.`
       );
 
-      await this.bot.sendDocument(chatId, pdfBuffer, {}, {
-        filename: `propusk-${carNumber}.pdf`,
-        contentType: 'application/pdf',
+      await this.bot.sendDocument(chatId, csvBuffer, {}, {
+        filename: `propusk-${carNumber}.csv`,
+        contentType: 'text/csv',
       });
 
     } catch (error) {
