@@ -15,17 +15,17 @@ export class PDFService {
 
     doc.setFontSize(24);
     doc.setFont('helvetica', 'bold');
-    doc.text('VEHICLE PASS', 105, 20, { align: 'center' });
+    doc.text('PROPUSK NA AVTOMOBIL', 105, 20, { align: 'center' });
 
     doc.setFontSize(12);
     doc.setFont('helvetica', 'normal');
-    doc.text('VIP Lodge Access', 105, 30, { align: 'center' });
+    doc.text('Dostup k VIP-lozhe', 105, 30, { align: 'center' });
 
     doc.addImage(qrDataUrl, 'PNG', 55, 40, 100, 100);
 
     doc.setFontSize(10);
     doc.setTextColor(100, 100, 100);
-    doc.text('LICENSE PLATE', 20, 155);
+    doc.text('GOS. NOMER', 20, 155);
     doc.setFontSize(16);
     doc.setTextColor(0, 0, 0);
     doc.setFont('courier', 'bold');
@@ -35,28 +35,28 @@ export class PDFService {
     doc.setFont('helvetica', 'normal');
     doc.setTextColor(100, 100, 100);
     
-    doc.text('OWNER', 20, 180);
+    doc.text('VLADELETC', 20, 180);
     doc.setFontSize(12);
     doc.setTextColor(0, 0, 0);
     doc.text(pass.fullName, 20, 188);
 
     doc.setFontSize(10);
     doc.setTextColor(100, 100, 100);
-    doc.text('CAR BRAND', 110, 180);
+    doc.text('MARKA AVTO', 110, 180);
     doc.setFontSize(12);
     doc.setTextColor(0, 0, 0);
     doc.text(pass.carBrand, 110, 188);
 
     doc.setFontSize(10);
     doc.setTextColor(100, 100, 100);
-    doc.text('VALID DATE', 20, 203);
+    doc.text('DATA DEISTVIYA', 20, 203);
     doc.setFontSize(12);
     doc.setTextColor(0, 0, 0);
     doc.text(pass.passDate, 20, 211);
 
     doc.setFontSize(10);
     doc.setTextColor(100, 100, 100);
-    doc.text('PHONE', 110, 203);
+    doc.text('TELEFON', 110, 203);
     doc.setFontSize(12);
     doc.setTextColor(0, 0, 0);
     doc.text(pass.ownerPhone, 110, 211);
@@ -67,8 +67,8 @@ export class PDFService {
     doc.setFontSize(9);
     doc.setTextColor(100, 100, 100);
     doc.setFont('helvetica', 'normal');
-    doc.text('Present this pass at the entrance. Scan QR code for verification.', 105, 235, { align: 'center' });
-    doc.text(`Pass ID: ${pass.id}`, 105, 242, { align: 'center' });
+    doc.text('Predyavite etot propusk na vhode. Otskaniruite QR-kod dlya proverki.', 105, 235, { align: 'center' });
+    doc.text(`ID propuska: ${pass.id}`, 105, 242, { align: 'center' });
 
     return Buffer.from(doc.output('arraybuffer'));
   }

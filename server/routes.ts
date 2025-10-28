@@ -99,7 +99,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const pass = await storage.createPassRequest({
         ...validatedData,
         qrCode: qrData.code,
-      });
+      } as any);
 
       res.status(201).json({
         ...pass,
@@ -199,16 +199,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const passes = await storage.getAllPassRequests();
       
+      const statusMap: Record<string, string> = {
+        'pending': 'ожидает',
+        'approved': 'одобрен',
+        'rejected': 'отклонён',
+        'used': 'использован'
+      };
+      
       const csv = [
-        'ID,User ID,Full Name,Car Number,Car Brand,Owner Phone,Pass Date,Status,Created At',
+        'ID,ID пользователя,ФИО,Гос. номер,Марка авто,Телефон,Дата,Статус,Создан',
         ...passes.map(p => 
-          `"${p.id}","${p.userId}","${p.fullName}","${p.carNumber}","${p.carBrand}","${p.ownerPhone}","${p.passDate}","${p.status}","${p.createdAt}"`
+          `"${p.id}","${p.userId}","${p.fullName}","${p.carNumber}","${p.carBrand}","${p.ownerPhone}","${p.passDate}","${statusMap[p.status] || p.status}","${p.createdAt}"`
         )
       ].join('\n');
 
-      res.setHeader('Content-Type', 'text/csv');
-      res.setHeader('Content-Disposition', 'attachment; filename=passes.csv');
-      res.send(csv);
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader('Content-Disposition', 'attachment; filename=propuski.csv');
+      res.send('\ufeff' + csv); // UTF-8 BOM for Excel
     } catch (error) {
       console.error("Error exporting passes:", error);
       res.status(500).json({ error: "Failed to export passes" });
@@ -228,16 +235,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
         })
       );
       
+      const roleMap: Record<string, string> = {
+        'admin': 'администратор',
+        'user': 'пользователь'
+      };
+      
       const csv = [
-        'ID,Full Name,Telegram ID,VIP Lodge Number,Role,Passes Count,Created At',
+        'ID,ФИО,Telegram ID,VIP-ложа,Роль,Количество пропусков,Создан',
         ...usersWithPassCounts.map(u => 
-          `"${u.id}","${u.fullName}","${u.telegramId}","${u.vipLodgeNumber}","${u.role}","${u.passesCount}","${u.createdAt}"`
+          `"${u.id}","${u.fullName}","${u.telegramId}","${u.vipLodgeNumber}","${roleMap[u.role] || u.role}","${u.passesCount}","${u.createdAt}"`
         )
       ].join('\n');
 
-      res.setHeader('Content-Type', 'text/csv');
-      res.setHeader('Content-Disposition', 'attachment; filename=users.csv');
-      res.send(csv);
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader('Content-Disposition', 'attachment; filename=polzovateli.csv');
+      res.send('\ufeff' + csv); // UTF-8 BOM for Excel
     } catch (error) {
       console.error("Error exporting users:", error);
       res.status(500).json({ error: "Failed to export users" });
