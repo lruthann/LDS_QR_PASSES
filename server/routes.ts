@@ -10,7 +10,7 @@ const requireAuth = (req: Request, res: Response, next: NextFunction) => {
   if (req.session?.isAdmin) {
     return next();
   }
-  return res.status(401).json({ error: "Unauthorized" });
+  return res.status(401).json({ error: "Необходима авторизация" });
 };
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -20,7 +20,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const adminPassword = process.env.ADMIN_QR_PASSWORD;
 
       if (!adminPassword) {
-        return res.status(500).json({ error: "Admin password not configured" });
+        return res.status(500).json({ error: "Пароль администратора не настроен" });
       }
 
       if (password === adminPassword) {
@@ -28,17 +28,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.json({ success: true });
       }
 
-      return res.status(401).json({ error: "Invalid password" });
+      return res.status(401).json({ error: "Неверный пароль" });
     } catch (error) {
       console.error("Login error:", error);
-      return res.status(500).json({ error: "Login failed" });
+      return res.status(500).json({ error: "Ошибка входа" });
     }
   });
 
   app.post("/api/auth/logout", async (req, res) => {
     req.session.destroy((err) => {
       if (err) {
-        return res.status(500).json({ error: "Logout failed" });
+        return res.status(500).json({ error: "Ошибка выхода" });
       }
       res.json({ success: true });
     });
@@ -63,7 +63,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(usersWithPassCounts);
     } catch (error) {
       console.error("Error fetching users:", error);
-      res.status(500).json({ error: "Failed to fetch users" });
+      res.status(500).json({ error: "Ошибка загрузки пользователей" });
     }
   });
 
@@ -73,17 +73,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const existing = await storage.getUserByTelegramId(validatedData.telegramId);
       if (existing) {
-        return res.status(409).json({ error: "User with this Telegram ID already exists" });
+        return res.status(409).json({ error: "Пользователь с таким Telegram ID уже существует" });
       }
 
       const user = await storage.createUser(validatedData);
       res.status(201).json(user);
     } catch (error) {
       if (error instanceof z.ZodError) {
-        return res.status(400).json({ error: "Invalid input", details: error.errors });
+        return res.status(400).json({ error: "Неверные данные", details: error.errors });
       }
       console.error("Error creating user:", error);
-      res.status(500).json({ error: "Failed to create user" });
+      res.status(500).json({ error: "Ошибка создания пользователя" });
     }
   });
 
@@ -93,7 +93,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(204).send();
     } catch (error) {
       console.error("Error deleting user:", error);
-      res.status(500).json({ error: "Failed to delete user" });
+      res.status(500).json({ error: "Ошибка удаления пользователя" });
     }
   });
 
@@ -103,7 +103,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(passes);
     } catch (error) {
       console.error("Error fetching passes:", error);
-      res.status(500).json({ error: "Failed to fetch passes" });
+      res.status(500).json({ error: "Ошибка загрузки пропусков" });
     }
   });
 
@@ -111,12 +111,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const pass = await storage.getPassRequest(req.params.id);
       if (!pass) {
-        return res.status(404).json({ error: "Pass not found" });
+        return res.status(404).json({ error: "Пропуск не найден" });
       }
       res.json(pass);
     } catch (error) {
       console.error("Error fetching pass:", error);
-      res.status(500).json({ error: "Failed to fetch pass" });
+      res.status(500).json({ error: "Ошибка загрузки пропуска" });
     }
   });
 
@@ -145,7 +145,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       if (passCount >= 2) {
         return res.status(400).json({ 
-          error: "Maximum 2 passes per date limit reached" 
+          error: "Достигнут лимит: максимум 2 пропуска на одну дату" 
         });
       }
 
@@ -162,10 +162,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     } catch (error) {
       if (error instanceof z.ZodError) {
-        return res.status(400).json({ error: "Invalid input", details: error.errors });
+        return res.status(400).json({ error: "Неверные данные", details: error.errors });
       }
       console.error("Error creating pass:", error);
-      res.status(500).json({ error: "Failed to create pass" });
+      res.status(500).json({ error: "Ошибка создания пропуска" });
     }
   });
 
@@ -176,7 +176,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!pass) {
         return res.json({
           isValid: false,
-          message: "Pass not found",
+          message: "Пропуск не найден",
         });
       }
 
@@ -185,7 +185,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (isUsed) {
         return res.json({
           isValid: false,
-          message: "Pass has already been used",
+          message: "Пропуск уже использован",
         });
       }
 
@@ -201,7 +201,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     } catch (error) {
       console.error("Error verifying pass:", error);
-      res.status(500).json({ error: "Failed to verify pass" });
+      res.status(500).json({ error: "Ошибка проверки пропуска" });
     }
   });
 
@@ -210,13 +210,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const pass = await storage.getPassRequestByQRCode(req.params.qrCode);
       
       if (!pass) {
-        return res.status(404).json({ error: "Pass not found" });
+        return res.status(404).json({ error: "Пропуск не найден" });
       }
 
       const isUsed = await storage.isPassUsed(pass.id);
       
       if (isUsed) {
-        return res.status(400).json({ error: "Pass has already been used" });
+        return res.status(400).json({ error: "Пропуск уже использован" });
       }
 
       const verifiedBy = req.body.verifiedBy || req.headers['user-agent'];
@@ -225,7 +225,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(usedPass);
     } catch (error) {
       console.error("Error marking pass as used:", error);
-      res.status(500).json({ error: "Failed to mark pass as used" });
+      res.status(500).json({ error: "Ошибка отметки пропуска" });
     }
   });
 
@@ -246,7 +246,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     } catch (error) {
       console.error("Error fetching stats:", error);
-      res.status(500).json({ error: "Failed to fetch stats" });
+      res.status(500).json({ error: "Ошибка загрузки статистики" });
     }
   });
 
@@ -273,7 +273,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.send('\ufeff' + csv); // UTF-8 BOM for Excel
     } catch (error) {
       console.error("Error exporting passes:", error);
-      res.status(500).json({ error: "Failed to export passes" });
+      res.status(500).json({ error: "Ошибка экспорта пропусков" });
     }
   });
 
@@ -307,7 +307,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.send('\ufeff' + csv); // UTF-8 BOM for Excel
     } catch (error) {
       console.error("Error exporting users:", error);
-      res.status(500).json({ error: "Failed to export users" });
+      res.status(500).json({ error: "Ошибка экспорта пользователей" });
     }
   });
 
@@ -315,7 +315,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const pass = await storage.getPassRequest(req.params.id);
       if (!pass) {
-        return res.status(404).json({ error: "Pass not found" });
+        return res.status(404).json({ error: "Пропуск не найден" });
       }
 
       const { pdfService } = await import("./pdf-service");
@@ -326,7 +326,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.send(pdfBuffer);
     } catch (error) {
       console.error("Error generating PDF:", error);
-      res.status(500).json({ error: "Failed to generate PDF" });
+      res.status(500).json({ error: "Ошибка генерации PDF" });
     }
   });
 

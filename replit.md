@@ -17,7 +17,27 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes (October 29, 2025)
 
-### Latest Update
+### Latest Update (October 29, 2025 - 15:20)
+- **Complete Russian Localization**: All UI text and messages now in Russian
+  - Pass creation form fully translated: ФИО владельца, Гос. номер, Марка автомобиля, Телефон владельца, Дата пропуска
+  - All Zod validation messages in Russian: "ФИО должно содержать минимум 2 символа", "Гос. номер обязателен", etc.
+  - Toast notifications in Russian: "Пропуск создан успешно", "Ошибка создания пропуска"
+  - Page titles and descriptions in Russian: "Пропуска", "Управление всеми пропусками"
+  - Button labels in Russian: "Новый пропуск", "Создать пропуск", "Экспорт CSV"
+  - Backend error messages in Russian: "Достигнут лимит: максимум 2 пропуска на одну дату"
+
+- **History Cleared**: All pass request records deleted (7 records removed from database)
+  - Fresh start for production use
+  - Existing users (2) preserved in database
+
+- **Admin Pass Creation**: Fully functional admin interface for creating passes
+  - Form with all required fields visible in Pass Requests page
+  - Automatic QR code generation on submission
+  - Automatic PDF download with QR code after creation
+  - Download button available for each pass in the table
+  - Uses first available user ID for pass creation
+
+### Previous Updates
 - **Admin Authentication System**: Implemented secure access control for admin panel
   - Password-based authentication using ADMIN_QR_PASSWORD secret
   - Session management with express-session (24-hour cookie expiration)

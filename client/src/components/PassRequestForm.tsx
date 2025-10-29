@@ -14,11 +14,11 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 const passRequestSchema = z.object({
-  fullName: z.string().min(2, "Name must be at least 2 characters"),
-  carNumber: z.string().min(1, "License plate is required"),
-  carBrand: z.string().min(1, "Car brand is required"),
-  ownerPhone: z.string().min(10, "Valid phone number is required"),
-  passDate: z.string().min(1, "Date is required"),
+  fullName: z.string().min(2, "ФИО должно содержать минимум 2 символа"),
+  carNumber: z.string().min(1, "Гос. номер обязателен"),
+  carBrand: z.string().min(1, "Марка автомобиля обязательна"),
+  ownerPhone: z.string().min(10, "Введите корректный номер телефона"),
+  passDate: z.string().min(1, "Дата обязательна"),
 });
 
 type PassRequestFormData = z.infer<typeof passRequestSchema>;
