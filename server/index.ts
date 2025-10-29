@@ -1,9 +1,29 @@
 import express, { type Request, Response, NextFunction } from "express";
+import session from "express-session";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 import { telegramBotService } from "./telegram-bot";
 
 const app = express();
+
+declare module "express-session" {
+  interface SessionData {
+    isAdmin: boolean;
+  }
+}
+
+app.use(
+  session({
+    secret: process.env.SESSION_SECRET || "development-secret-key",
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      maxAge: 24 * 60 * 60 * 1000, // 24 hours
+    },
+  })
+);
 
 if (process.env.TELEGRAM_LDS_PASS_BOT_TOKEN) {
   telegramBotService.initialize(process.env.TELEGRAM_LDS_PASS_BOT_TOKEN);

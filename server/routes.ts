@@ -1,4 +1,4 @@
-import type { Express } from "express";
+import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { qrService } from "./qr-service";
@@ -6,8 +6,49 @@ import { telegramBotService } from "./telegram-bot";
 import { insertUserSchema, insertPassRequestSchema } from "@shared/schema";
 import { z } from "zod";
 
+const requireAuth = (req: Request, res: Response, next: NextFunction) => {
+  if (req.session?.isAdmin) {
+    return next();
+  }
+  return res.status(401).json({ error: "Unauthorized" });
+};
+
 export async function registerRoutes(app: Express): Promise<Server> {
-  app.get("/api/users", async (_req, res) => {
+  app.post("/api/auth/login", async (req, res) => {
+    try {
+      const { password } = req.body;
+      const adminPassword = process.env.ADMIN_PASSWORD;
+
+      if (!adminPassword) {
+        return res.status(500).json({ error: "Admin password not configured" });
+      }
+
+      if (password === adminPassword) {
+        req.session.isAdmin = true;
+        return res.json({ success: true });
+      }
+
+      return res.status(401).json({ error: "Invalid password" });
+    } catch (error) {
+      console.error("Login error:", error);
+      return res.status(500).json({ error: "Login failed" });
+    }
+  });
+
+  app.post("/api/auth/logout", async (req, res) => {
+    req.session.destroy((err) => {
+      if (err) {
+        return res.status(500).json({ error: "Logout failed" });
+      }
+      res.json({ success: true });
+    });
+  });
+
+  app.get("/api/auth/status", async (req, res) => {
+    res.json({ isAuthenticated: req.session?.isAdmin === true });
+  });
+
+  app.get("/api/users", requireAuth, async (_req, res) => {
     try {
       const allUsers = await storage.getAllUsers();
       const usersWithPassCounts = await Promise.all(
@@ -26,7 +67,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/users", async (req, res) => {
+  app.post("/api/users", requireAuth, async (req, res) => {
     try {
       const validatedData = insertUserSchema.parse(req.body);
       
@@ -46,7 +87,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/users/:id", async (req, res) => {
+  app.delete("/api/users/:id", requireAuth, async (req, res) => {
     try {
       await storage.deleteUser(req.params.id);
       res.status(204).send();
@@ -56,7 +97,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/passes", async (_req, res) => {
+  app.get("/api/passes", requireAuth, async (_req, res) => {
     try {
       const passes = await storage.getAllPassRequests();
       res.json(passes);
@@ -66,7 +107,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/passes/:id", async (req, res) => {
+  app.get("/api/passes/:id", requireAuth, async (req, res) => {
     try {
       const pass = await storage.getPassRequest(req.params.id);
       if (!pass) {
@@ -79,7 +120,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/passes", async (req, res) => {
+  app.post("/api/passes", requireAuth, async (req, res) => {
     try {
       const validatedData = insertPassRequestSchema.parse(req.body);
       
@@ -188,7 +229,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/stats", async (_req, res) => {
+  app.get("/api/stats", requireAuth, async (_req, res) => {
     try {
       const allPasses = await storage.getAllPassRequests();
       const allUsers = await storage.getAllUsers();
@@ -209,7 +250,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/export/passes", async (_req, res) => {
+  app.get("/api/export/passes", requireAuth, async (_req, res) => {
     try {
       const passes = await storage.getAllPassRequests();
       
@@ -236,7 +277,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/export/users", async (_req, res) => {
+  app.get("/api/export/users", requireAuth, async (_req, res) => {
     try {
       const allUsers = await storage.getAllUsers();
       const usersWithPassCounts = await Promise.all(
@@ -270,7 +311,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/passes/:id/download", async (req, res) => {
+  app.get("/api/passes/:id/download", requireAuth, async (req, res) => {
     try {
       const pass = await storage.getPassRequest(req.params.id);
       if (!pass) {
