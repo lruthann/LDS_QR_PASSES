@@ -64,7 +64,7 @@ function AuthenticatedLayout() {
 
   const handleLogout = async () => {
     try {
-      await apiRequest("/api/auth/logout", "POST");
+      await apiRequest("POST", "/api/auth/logout");
       queryClient.clear();
       toast({
         title: "Выход выполнен",

@@ -19,7 +19,7 @@ export default function Login() {
     setIsLoading(true);
 
     try {
-      await apiRequest("/api/auth/login", "POST", { password });
+      await apiRequest("POST", "/api/auth/login", { password });
       
       toast({
         title: "Успешный вход",
