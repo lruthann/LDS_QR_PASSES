@@ -17,7 +17,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/auth/login", async (req, res) => {
     try {
       const { password } = req.body;
-      const adminPassword = process.env.ADMIN_PASSWORD;
+      const adminPassword = process.env.ADMIN_QR_PASSWORD;
 
       if (!adminPassword) {
         return res.status(500).json({ error: "Admin password not configured" });
