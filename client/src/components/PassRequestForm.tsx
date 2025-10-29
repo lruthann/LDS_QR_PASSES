@@ -43,7 +43,7 @@ export default function PassRequestForm({ onSubmit, userId }: PassRequestFormPro
   return (
     <Card data-testid="card-pass-request-form">
       <CardHeader>
-        <CardTitle>Request New Pass</CardTitle>
+        <CardTitle>Создать новый пропуск</CardTitle>
       </CardHeader>
       <CardContent>
         <Form {...form}>
@@ -53,10 +53,10 @@ export default function PassRequestForm({ onSubmit, userId }: PassRequestFormPro
               name="fullName"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Full Name *</FormLabel>
+                  <FormLabel>ФИО владельца *</FormLabel>
                   <FormControl>
                     <Input
-                      placeholder="Ivan Petrov"
+                      placeholder="Иванов Иван Иванович"
                       {...field}
                       data-testid="input-full-name"
                     />
@@ -71,10 +71,10 @@ export default function PassRequestForm({ onSubmit, userId }: PassRequestFormPro
               name="carNumber"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>License Plate *</FormLabel>
+                  <FormLabel>Гос. номер *</FormLabel>
                   <FormControl>
                     <Input
-                      placeholder="ABC 1234"
+                      placeholder="А123БВ"
                       className="font-mono uppercase"
                       {...field}
                       data-testid="input-car-number"
@@ -90,7 +90,7 @@ export default function PassRequestForm({ onSubmit, userId }: PassRequestFormPro
               name="carBrand"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Car Brand *</FormLabel>
+                  <FormLabel>Марка автомобиля *</FormLabel>
                   <FormControl>
                     <Input
                       placeholder="Toyota Camry"
@@ -108,7 +108,7 @@ export default function PassRequestForm({ onSubmit, userId }: PassRequestFormPro
               name="ownerPhone"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Phone Number *</FormLabel>
+                  <FormLabel>Телефон владельца *</FormLabel>
                   <FormControl>
                     <Input
                       placeholder="+7 (999) 123-45-67"
@@ -126,7 +126,7 @@ export default function PassRequestForm({ onSubmit, userId }: PassRequestFormPro
               name="passDate"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Pass Date *</FormLabel>
+                  <FormLabel>Дата пропуска *</FormLabel>
                   <FormControl>
                     <Input
                       type="date"
@@ -140,7 +140,7 @@ export default function PassRequestForm({ onSubmit, userId }: PassRequestFormPro
             />
 
             <Button type="submit" className="w-full" data-testid="button-submit-pass">
-              Submit Request
+              Создать пропуск
             </Button>
           </form>
         </Form>

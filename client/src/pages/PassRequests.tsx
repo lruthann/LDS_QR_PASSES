@@ -36,8 +36,8 @@ export default function PassRequests() {
       queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
       setIsDialogOpen(false);
       toast({
-        title: "Pass created successfully",
-        description: `Pass for ${data.carNumber} has been approved`,
+        title: "Пропуск создан успешно",
+        description: `Пропуск для ${data.carNumber} создан. QR-код готов к скачиванию.`,
       });
       if (data.qrCodeDataUrl) {
         window.open(api.passes.downloadPDF(data.id), '_blank');
@@ -45,7 +45,7 @@ export default function PassRequests() {
     },
     onError: (error: Error) => {
       toast({
-        title: "Failed to create pass",
+        title: "Ошибка создания пропуска",
         description: error.message,
         variant: "destructive",
       });
@@ -72,24 +72,24 @@ export default function PassRequests() {
     <div className="space-y-6">
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-3xl font-bold" data-testid="text-page-title">Pass Requests</h1>
-          <p className="text-muted-foreground mt-1">Manage all vehicle pass requests</p>
+          <h1 className="text-3xl font-bold" data-testid="text-page-title">Пропуска</h1>
+          <p className="text-muted-foreground mt-1">Управление всеми пропусками</p>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" onClick={handleExport} data-testid="button-export-csv">
             <Download className="w-4 h-4 mr-2" />
-            Export CSV
+            Экспорт CSV
           </Button>
           <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
             <DialogTrigger asChild>
               <Button data-testid="button-new-pass">
                 <Plus className="w-4 h-4 mr-2" />
-                New Pass
+                Новый пропуск
               </Button>
             </DialogTrigger>
             <DialogContent className="max-w-2xl">
               <DialogHeader>
-                <DialogTitle>Create New Pass</DialogTitle>
+                <DialogTitle>Создать новый пропуск</DialogTitle>
               </DialogHeader>
               <PassRequestForm
                 userId={users[0]?.id || ''}
