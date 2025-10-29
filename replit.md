@@ -15,9 +15,18 @@ This is a fully functional automated vehicle pass management system designed for
 
 Preferred communication style: Simple, everyday language.
 
-## Recent Changes (October 28, 2025)
+## Recent Changes (October 29, 2025)
 
 ### Latest Update
+- **Admin Authentication System**: Implemented secure access control for admin panel
+  - Password-based authentication using ADMIN_QR_PASSWORD secret
+  - Session management with express-session (24-hour cookie expiration)
+  - Login page at `/login` with Russian interface
+  - Protected routes with requireAuth middleware for all admin operations
+  - Logout button in header to clear session
+  - Auto-redirect to login for unauthenticated users
+  - Public routes remain accessible: verify QR codes, Telegram webhook
+
 - **Duplicate Pass Detection**: Added validation to prevent duplicate pass requests
   - System now checks if user already requested a pass for the same car on the same date
   - Shows clear message: "Вы уже направляли запрос на пропуск для этого автомобиля на указанную дату"
@@ -86,12 +95,19 @@ Preferred communication style: Simple, everyday language.
 
 **API Structure:**
 - RESTful API endpoints under `/api/*` prefix
-- CRUD operations for users (`/api/users`)
-- Pass request management (`/api/passes`)
-- Pass verification endpoints (`/api/verify/:code`)
-- Statistics aggregation (`/api/stats`)
-- CSV generation for downloadable passes (`/api/passes/:id/download`)
-- Bulk CSV exports (`/api/export/passes`, `/api/export/users`)
+- **Authentication endpoints:**
+  - POST `/api/auth/login` - Admin login with password
+  - POST `/api/auth/logout` - Clear admin session
+  - GET `/api/auth/status` - Check authentication status
+- **Protected admin endpoints (require authentication):**
+  - CRUD operations for users (`/api/users`)
+  - Pass request management (`/api/passes`)
+  - Statistics aggregation (`/api/stats`)
+  - CSV generation for downloadable passes (`/api/passes/:id/download`)
+  - Bulk CSV exports (`/api/export/passes`, `/api/export/users`)
+- **Public endpoints (no authentication required):**
+  - Pass verification endpoints (`/api/verify/:code`)
+  - Telegram webhook (`/api/telegram/webhook`)
 
 **Core Services:**
 - `storage.ts` - Database abstraction layer implementing IStorage interface
@@ -174,6 +190,8 @@ Preferred communication style: Simple, everyday language.
 
 **Environment Variables Required:**
 - `DATABASE_URL` - PostgreSQL connection string
-- `TELEGRAM_BOT_TOKEN` - Bot authentication token (optional but recommended)
-- `REPLIT_DEV_DOMAIN` - Used for QR code verification URLs
+- `TELEGRAM_LDS_PASS_BOT_TOKEN` - Telegram bot authentication token
+- `ADMIN_QR_PASSWORD` - Admin panel password for web interface
+- `SESSION_SECRET` - Secret key for session encryption
+- `REPLIT_DEV_DOMAIN` - Used for QR code verification URLs and Telegram webhook
 - `NODE_ENV` - Environment mode (development/production)
