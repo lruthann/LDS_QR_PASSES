@@ -18,7 +18,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
 function ProtectedRoute({ component: Component }: { component: React.ComponentType }) {
-  const { data: authStatus, isLoading } = useQuery({
+  const { data: authStatus, isLoading } = useQuery<{ isAuthenticated: boolean }>({
     queryKey: ["/api/auth/status"],
   });
 
