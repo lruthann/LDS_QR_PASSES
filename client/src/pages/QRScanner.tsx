@@ -26,15 +26,18 @@ export default function QRScanner() {
   const { toast } = useToast();
 
   // Check authentication
-  const { data: authStatus } = useQuery<{ isAuthenticated: boolean; controller?: { id: string; fullName: string } }>({
+  const { data: authStatus, isLoading: authLoading } = useQuery<{ isAuthenticated: boolean; controller?: { id: string; fullName: string } }>({
     queryKey: ["/api/controller/status"],
+    retry: 3,
+    refetchOnMount: true,
   });
 
   useEffect(() => {
-    if (authStatus && !authStatus.isAuthenticated) {
+    // Only redirect if we're sure the user is not authenticated (not just loading)
+    if (!authLoading && authStatus && !authStatus.isAuthenticated) {
       setLocation("/controller-login");
     }
-  }, [authStatus, setLocation]);
+  }, [authStatus, authLoading, setLocation]);
 
   const startScanning = async () => {
     try {
@@ -278,6 +281,18 @@ MediaDevices доступен: ${navigator.mediaDevices ? 'Да' : 'Нет'}
     // Restart scanning automatically
     await startScanning();
   };
+
+  // Show loading while checking authentication
+  if (authLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-16 h-16 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <p className="text-muted-foreground">Загрузка...</p>
+        </div>
+      </div>
+    );
+  }
 
   if (!authStatus?.isAuthenticated) {
     return null;

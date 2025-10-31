@@ -35,7 +35,9 @@ export default function ControllerLogin() {
         description: "Добро пожаловать!",
       });
 
-      setLocation("/scanner");
+      // Wait a bit to ensure session is saved, then redirect
+      await new Promise(resolve => setTimeout(resolve, 500));
+      window.location.href = "/scanner";
     } catch (error: any) {
       toast({
         title: "Ошибка входа",
