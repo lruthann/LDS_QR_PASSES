@@ -2,7 +2,17 @@
 
 ## Overview
 
-This project is an automated vehicle pass management system for VIP lodge members. It allows users to request single-use vehicle passes via a Telegram bot or a web dashboard. The system generates QR codes for verification and provides an administrative interface for managing users and passes. Its main purpose is to control vehicle access to restricted areas with mobile-first verification.
+This project is an automated vehicle pass management system for VIP lodge members. It allows users to request single-use vehicle passes via a step-by-step Telegram bot dialog or a web dashboard. The system generates QR codes for verification and provides an administrative interface for managing users and passes. Its main purpose is to control vehicle access to restricted areas with mobile-first verification.
+
+## Recent Changes (October 31, 2025)
+
+- Completely refactored Telegram bot to use step-by-step dialog system with conversation state management
+- Registration now asks sequentially: ФИО → VIP lodge number → phone number
+- Pass requests now ask sequentially: car number → brand → date
+- User data (fullName, phoneNumber) automatically used when creating passes
+- Added `/cancel` command to abort current operation
+- Added `phoneNumber` field to users table with default value for existing records
+- Improved field validation: car numbers must contain digits, car brands cannot contain excessive digits
 
 ## User Preferences
 
@@ -21,8 +31,8 @@ The backend is built with Node.js, Express.js, and TypeScript, using ESM. Drizzl
 ### Data Storage
 
 The system uses a PostgreSQL database (Neon) with three main tables:
-- `users`: Stores VIP lodge member details, including `telegramId` and `vipLodgeNumber`.
-- `passRequests`: Stores vehicle pass applications, including `carNumber`, `passDate`, and a unique `qrCode`.
+- `users`: Stores VIP lodge member details, including `telegramId`, `vipLodgeNumber`, `fullName`, and `phoneNumber`.
+- `passRequests`: Stores vehicle pass applications, including `carNumber`, `carBrand`, `passDate`, `fullName`, `ownerPhone`, and a unique `qrCode`.
 - `usedPasses`: Tracks verified and used passes to prevent double-use.
 
 ### UI/UX Decisions
@@ -36,7 +46,7 @@ The system uses a PostgreSQL database (Neon) with three main tables:
 
 ### Third-Party Services
 
--   **Telegram Bot API**: Used for user interaction, registration, and pass requests via `node-telegram-bot-api`.
+-   **Telegram Bot API**: Used for user interaction via a step-by-step dialog system. Registration asks for name → VIP lodge → phone. Pass requests ask for car number → brand → date, automatically using registration data (name, phone) via `node-telegram-bot-api`.
 -   **Neon Database**: Serverless PostgreSQL for data storage, accessed via `@neondatabase/serverless`.
 
 ### Key Libraries
