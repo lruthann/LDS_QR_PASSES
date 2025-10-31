@@ -222,7 +222,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/verify/:qrCode", async (req, res) => {
     try {
-      const pass = await storage.getPassRequestByQRCode(req.params.qrCode);
+      const code = req.params.qrCode;
+      
+      // Try to find by QR code first
+      let pass = await storage.getPassRequestByQRCode(code);
+      
+      // If not found, try to find by pass ID
+      if (!pass) {
+        pass = await storage.getPassRequest(code);
+      }
       
       if (!pass) {
         return res.json({
@@ -262,12 +270,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log("QR Code:", req.params.qrCode);
       console.log("Request body:", req.body);
       
-      const pass = await storage.getPassRequestByQRCode(req.params.qrCode);
+      const code = req.params.qrCode;
+      
+      // Try to find by QR code first
+      let pass = await storage.getPassRequestByQRCode(code);
+      
+      // If not found, try to find by pass ID
+      if (!pass) {
+        pass = await storage.getPassRequest(code);
+      }
       
       console.log("Pass found:", pass ? `Yes (ID: ${pass.id})` : "No");
       
       if (!pass) {
-        console.log("ERROR: Pass not found for QR code:", req.params.qrCode);
+        console.log("ERROR: Pass not found for code:", code);
         return res.status(404).json({ error: "Пропуск не найден" });
       }
 
@@ -325,9 +341,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       };
       
       const csv = [
-        'ID,ID пользователя,ФИО,Гос. номер,Марка авто,Телефон,Дата,Статус,Создан',
+        'ID,QR-код,ID пользователя,ФИО,Гос. номер,Марка авто,Телефон,Дата,Статус,Создан',
         ...passes.map(p => 
-          `"${p.id}","${p.userId}","${p.fullName}","${p.carNumber}","${p.carBrand}","${p.ownerPhone}","${p.passDate}","${statusMap[p.status] || p.status}","${p.createdAt}"`
+          `"${p.id}","${p.qrCode}","${p.userId}","${p.fullName}","${p.carNumber}","${p.carBrand}","${p.ownerPhone}","${p.passDate}","${statusMap[p.status] || p.status}","${p.createdAt}"`
         )
       ].join('\n');
 
@@ -397,7 +413,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const formattedDate = `${day}${month}${year.slice(2)}`;
 
       // Format filename: propusk_[lodge]_[passNum]_[date]
-      const lodgeNum = user.vipLodgeNumber.toString().padStart(2, '0');
+      const lodgeNum = (user.vipLodgeNumber || '00').toString().padStart(2, '0');
       const passNum = passNumber.toString().padStart(2, '0');
       const filename = `propusk_${lodgeNum}_${passNum}_${formattedDate}.pdf`;
 
