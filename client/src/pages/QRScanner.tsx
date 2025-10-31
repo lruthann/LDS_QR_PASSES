@@ -21,6 +21,7 @@ export default function QRScanner() {
   const [isScanning, setIsScanning] = useState(false);
   const [scanResult, setScanResult] = useState<ScanResult | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [diagnosticInfo, setDiagnosticInfo] = useState<string>("");
   const html5QrCodeRef = useRef<Html5Qrcode | null>(null);
   const { toast } = useToast();
 
@@ -104,6 +105,16 @@ export default function QRScanner() {
       console.error("Error name:", error?.name);
       console.error("Error message:", error?.message);
       console.error("Error stack:", error?.stack);
+      
+      // Set diagnostic info for display
+      const diagnosticText = `
+Тип ошибки: ${error?.name || 'Unknown'}
+Сообщение: ${error?.message || 'Unknown'}
+Браузер: ${navigator.userAgent}
+HTTPS: ${window.location.protocol === 'https:' ? 'Да' : 'Нет'}
+      `.trim();
+      
+      setDiagnosticInfo(diagnosticText);
       
       let errorMessage = "Не удалось запустить камеру.";
       
@@ -271,6 +282,18 @@ export default function QRScanner() {
               <Camera className="w-5 h-5 mr-2" />
               Начать сканирование
             </Button>
+            
+            {diagnosticInfo && (
+              <Card className="mt-4 p-4 bg-yellow-50 dark:bg-yellow-950/20 border-yellow-500">
+                <h3 className="font-semibold mb-2 text-yellow-800 dark:text-yellow-200">Диагностическая информация:</h3>
+                <pre className="text-xs whitespace-pre-wrap text-yellow-700 dark:text-yellow-300 font-mono">
+                  {diagnosticInfo}
+                </pre>
+                <p className="text-xs mt-2 text-yellow-600 dark:text-yellow-400">
+                  Пожалуйста, отправьте эту информацию администратору
+                </p>
+              </Card>
+            )}
           </Card>
         )}
 
