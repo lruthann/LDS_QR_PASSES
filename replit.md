@@ -17,15 +17,17 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes (October 31, 2025)
 
-### Latest Update (October 31, 2025 - 03:46)
-- **Pass Deletion Feature**: Added ability for administrators to delete passes from database
+### Latest Update (October 31, 2025 - 05:32)
+- **Pass Deletion Feature - COMPLETED**: Administrators can now delete passes from database
   - Delete button (trash icon) added to each pass in the table
   - Confirmation dialog before deletion to prevent accidental deletions
   - Shows car number in confirmation message for clarity
-  - Automatically deletes related records from used_passes table
-  - Invalidates cache and updates statistics after deletion
-  - All UI text in Russian: "Удалить пропуск?", "Вы уверены?", "Пропуск удален"
+  - Direct DELETE API implementation bypassing React Query for reliability
+  - Automatically deletes related records from used_passes table via CASCADE
+  - Page auto-refreshes after successful deletion to show updated data
+  - All UI text in Russian: "Удалить пропуск?", "Вы уверены, что хотите удалить пропуск для автомобиля [номер]?"
   - Protected by admin authentication - only authenticated admins can delete
+  - **Technical note**: Resolved Replit Cartographer Service Worker caching issue by implementing direct fetch API call
 
 ### Previous Update (October 31, 2025 - 03:40)
 - **Fixed Duplicate Pass Detection**: Enhanced validation to prevent duplicate passes system-wide

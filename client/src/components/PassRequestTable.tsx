@@ -35,43 +35,25 @@ interface PassRequestTableProps {
   passes: PassRequest[];
   onViewDetails?: (id: string) => void;
   onDownload?: (id: string) => void;
-  onDelete?: (id: string) => void;
-  deletePassMutation?: any;
 }
 
 export default function PassRequestTable({
   passes,
   onViewDetails,
   onDownload,
-  onDelete,
-  deletePassMutation,
 }: PassRequestTableProps) {
-  console.log('🚀🚀🚀 passesCount:', passes.length);
-  console.log('🚀🚀🚀 onViewDetails:', typeof onViewDetails);
-  console.log('🚀🚀🚀 onDownload:', typeof onDownload);
-  console.log('🚀🚀🚀 onDelete:', typeof onDelete);
-  console.log('🚀🚀🚀 onDelete value:', onDelete);
-  console.log('🚀🚀🚀 deletePassMutation:', typeof deletePassMutation);
-
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [passToDelete, setPassToDelete] = useState<PassRequest | null>(null);
 
   const handleDeleteClick = (pass: PassRequest) => {
-    console.log('Delete button clicked for pass:', pass.id, pass.carNumber);
     setPassToDelete(pass);
     setDeleteDialogOpen(true);
-    console.log('Dialog should be open now, deleteDialogOpen:', true);
   };
 
   const handleConfirmDelete = async () => {
-    console.log('✅ DELETE: Starting deletion process');
-    if (!passToDelete) {
-      console.log('❌ No pass to delete');
-      return;
-    }
+    if (!passToDelete) return;
 
     try {
-      console.log('✅ DELETE: Sending DELETE request to API for pass ID:', passToDelete.id);
       const response = await fetch(`/api/passes/${passToDelete.id}`, {
         method: 'DELETE',
         credentials: 'include',
@@ -80,13 +62,9 @@ export default function PassRequestTable({
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
-
-      console.log('✅ DELETE: Pass deleted successfully from database');
       
-      // Reload the page to refresh data
       window.location.reload();
     } catch (error) {
-      console.error('❌ DELETE ERROR:', error);
       alert('Ошибка удаления пропуска: ' + (error as Error).message);
     }
 

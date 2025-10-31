@@ -53,25 +53,6 @@ export default function PassRequests() {
     },
   });
 
-  const deletePassMutation = useMutation({
-    mutationFn: api.passes.delete,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/passes"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
-      toast({
-        title: "Пропуск удален",
-        description: "Пропуск успешно удален из базы данных.",
-      });
-    },
-    onError: (error: Error) => {
-      toast({
-        title: "Ошибка удаления пропуска",
-        description: error.message,
-        variant: "destructive",
-      });
-    },
-  });
-
   const handleSubmit = (data: any) => {
     const userId = users[0]?.id || 'default-user-id';
     createPassMutation.mutate({
@@ -87,14 +68,6 @@ export default function PassRequests() {
   const handleDownload = (id: string) => {
     window.open(api.passes.downloadPDF(id), '_blank');
   };
-
-  const handleDeletePass = (passId: string) => {
-    console.log('🔥🔥🔥 handleDeletePass CALLED:', passId);
-    deletePassMutation.mutate(passId);
-  };
-
-  console.log('🔥 handleDeletePass exists:', !!handleDeletePass);
-  console.log('🔥 handleDeletePass type:', typeof handleDeletePass);
 
   return (
     <div className="space-y-6">
@@ -132,7 +105,6 @@ export default function PassRequests() {
         passes={passes as any}
         onViewDetails={(id) => console.log('View details:', id)}
         onDownload={handleDownload}
-        deletePassMutation={deletePassMutation}
       />
     </div>
   );
