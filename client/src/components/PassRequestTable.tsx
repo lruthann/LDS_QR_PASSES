@@ -48,8 +48,10 @@ export default function PassRequestTable({
   const [passToDelete, setPassToDelete] = useState<PassRequest | null>(null);
 
   const handleDeleteClick = (pass: PassRequest) => {
+    console.log('Delete button clicked for pass:', pass.id, pass.carNumber);
     setPassToDelete(pass);
     setDeleteDialogOpen(true);
+    console.log('Dialog should be open now, deleteDialogOpen:', true);
   };
 
   const handleConfirmDelete = () => {
