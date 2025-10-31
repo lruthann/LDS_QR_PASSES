@@ -33,6 +33,14 @@ export const usedPasses = pgTable("used_passes", {
   verifiedBy: text("verified_by"),
 });
 
+export const controllers = pgTable("controllers", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  username: text("username").notNull().unique(),
+  password: text("password").notNull(),
+  fullName: text("full_name").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
   createdAt: true,
@@ -65,9 +73,16 @@ export const insertUsedPassSchema = createInsertSchema(usedPasses).omit({
   usedAt: true,
 });
 
+export const insertControllerSchema = createInsertSchema(controllers).omit({
+  id: true,
+  createdAt: true,
+});
+
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 export type InsertPassRequest = z.infer<typeof insertPassRequestSchema>;
 export type PassRequest = typeof passRequests.$inferSelect;
 export type InsertUsedPass = z.infer<typeof insertUsedPassSchema>;
 export type UsedPass = typeof usedPasses.$inferSelect;
+export type InsertController = z.infer<typeof insertControllerSchema>;
+export type Controller = typeof controllers.$inferSelect;
