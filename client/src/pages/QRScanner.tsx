@@ -78,6 +78,20 @@ export default function QRScanner() {
         if (isProcessing) return;
         
         setIsProcessing(true);
+        
+        console.log("QR code scanned:", decodedText);
+        
+        // Validate that it looks like a UUID (basic check)
+        // UUID format: xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
+        const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+        
+        if (!uuidPattern.test(decodedText)) {
+          console.log("Not a valid pass UUID, ignoring:", decodedText);
+          setIsProcessing(false);
+          return;
+        }
+
+        // Stop the camera only after validating it's a proper QR code
         await html5QrCode.stop();
         setIsScanning(false);
 
@@ -257,9 +271,12 @@ MediaDevices доступен: ${navigator.mediaDevices ? 'Да' : 'Нет'}
     }
   };
 
-  const resetScanner = () => {
+  const resetScanner = async () => {
     setScanResult(null);
     setIsProcessing(false);
+    setDiagnosticInfo("");
+    // Restart scanning automatically
+    await startScanning();
   };
 
   if (!authStatus?.isAuthenticated) {
