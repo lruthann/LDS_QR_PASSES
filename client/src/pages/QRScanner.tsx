@@ -46,8 +46,23 @@ export default function QRScanner() {
       // First, set isScanning to true to render the qr-reader div
       setIsScanning(true);
 
-      // Wait for React to render the element
-      await new Promise(resolve => setTimeout(resolve, 100));
+      // Wait for React to render the element and verify it exists
+      let retries = 0;
+      while (retries < 20) {
+        await new Promise(resolve => setTimeout(resolve, 100));
+        const element = document.getElementById("qr-reader");
+        if (element) {
+          console.log("QR reader element found after", retries * 100, "ms");
+          break;
+        }
+        retries++;
+      }
+
+      // Verify element exists
+      const qrReaderElement = document.getElementById("qr-reader");
+      if (!qrReaderElement) {
+        throw new Error("Не удалось создать элемент для камеры. Попробуйте перезагрузить страницу.");
+      }
 
       // Now initialize the scanner
       const html5QrCode = new Html5Qrcode("qr-reader");
