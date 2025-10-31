@@ -43,6 +43,13 @@ export default function QRScanner() {
         throw new Error("Ваш браузер не поддерживает доступ к камере. Попробуйте использовать Chrome или обновите браузер.");
       }
 
+      // First, set isScanning to true to render the qr-reader div
+      setIsScanning(true);
+
+      // Wait for React to render the element
+      await new Promise(resolve => setTimeout(resolve, 100));
+
+      // Now initialize the scanner
       const html5QrCode = new Html5Qrcode("qr-reader");
       html5QrCodeRef.current = html5QrCode;
 
@@ -75,7 +82,6 @@ export default function QRScanner() {
           onScanSuccess,
           onScanFailure
         );
-        setIsScanning(true);
         return;
       } catch (firstError) {
         console.log("Method 1 (facingMode) failed, trying method 2...", firstError);
@@ -99,13 +105,15 @@ export default function QRScanner() {
           onScanFailure
         );
         
-        setIsScanning(true);
         return;
       } catch (secondError) {
         console.log("Method 2 (camera selection) failed", secondError);
         throw secondError;
       }
     } catch (error: any) {
+      // Reset scanning state on error
+      setIsScanning(false);
+      
       console.error("Camera error details:", error);
       console.error("Error name:", error?.name);
       console.error("Error message:", error?.message);
