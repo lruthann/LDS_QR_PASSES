@@ -88,7 +88,7 @@ export default function PassRequests() {
   };
 
   const handleDelete = (id: string) => {
-    console.log('handleDelete called with id:', id);
+    console.log('🔥 PARENT handleDelete called with id:', id);
     console.log('About to call mutate...');
     try {
       deletePassMutation.mutate(id);
@@ -97,6 +97,8 @@ export default function PassRequests() {
       console.error('Error calling mutate:', error);
     }
   };
+
+  console.log('🔥 PassRequests rendered, handleDelete exists:', !!handleDelete);
 
   return (
     <div className="space-y-6">
