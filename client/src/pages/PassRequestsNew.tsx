@@ -88,6 +88,14 @@ export default function PassRequests() {
     window.open(api.passes.downloadPDF(id), '_blank');
   };
 
+  const handleDeletePass = (passId: string) => {
+    console.log('🔥🔥🔥 handleDeletePass CALLED:', passId);
+    deletePassMutation.mutate(passId);
+  };
+
+  console.log('🔥 handleDeletePass exists:', !!handleDeletePass);
+  console.log('🔥 handleDeletePass type:', typeof handleDeletePass);
+
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
@@ -124,10 +132,7 @@ export default function PassRequests() {
         passes={passes as any}
         onViewDetails={(id) => console.log('View details:', id)}
         onDownload={handleDownload}
-        onDelete={(passId: string) => {
-          console.log('🔥 DELETE HANDLER CALLED:', passId);
-          deletePassMutation.mutate(passId);
-        }}
+        onDelete={handleDeletePass}
       />
     </div>
   );
