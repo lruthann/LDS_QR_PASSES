@@ -88,6 +88,8 @@ export default function PassRequests() {
   };
 
   const handleDelete = (id: string) => {
+    console.log('handleDelete called with id:', id);
+    console.log('deletePassMutation:', deletePassMutation);
     deletePassMutation.mutate(id);
   };
 

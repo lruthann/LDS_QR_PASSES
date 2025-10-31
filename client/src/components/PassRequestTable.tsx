@@ -55,8 +55,12 @@ export default function PassRequestTable({
   };
 
   const handleConfirmDelete = () => {
+    console.log('Confirm delete clicked, passToDelete:', passToDelete);
     if (passToDelete) {
+      console.log('Calling onDelete with id:', passToDelete.id);
       onDelete?.(passToDelete.id);
+    } else {
+      console.log('No pass to delete!');
     }
     setDeleteDialogOpen(false);
     setPassToDelete(null);
