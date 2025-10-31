@@ -40,46 +40,70 @@ export default function QRScanner() {
       const html5QrCode = new Html5Qrcode("qr-reader");
       html5QrCodeRef.current = html5QrCode;
 
-      // Try to get available cameras first
-      const cameras = await Html5Qrcode.getCameras();
-      
-      if (!cameras || cameras.length === 0) {
-        toast({
-          title: "Камера не найдена",
-          description: "На вашем устройстве не найдена камера.",
-          variant: "destructive",
-        });
+      // Configuration for scanning
+      const config = {
+        fps: 10,
+        qrbox: { width: 250, height: 250 },
+      };
+
+      const onScanSuccess = async (decodedText: string) => {
+        if (isProcessing) return;
+        
+        setIsProcessing(true);
+        await html5QrCode.stop();
+        setIsScanning(false);
+
+        // Process the QR code
+        await processQRCode(decodedText);
+      };
+
+      const onScanFailure = (errorMessage: string) => {
+        // Ignore scanning errors (camera noise)
+      };
+
+      // Try method 1: Use facingMode (simpler and more compatible)
+      try {
+        await html5QrCode.start(
+          { facingMode: "environment" },
+          config,
+          onScanSuccess,
+          onScanFailure
+        );
+        setIsScanning(true);
         return;
+      } catch (firstError) {
+        console.log("Method 1 (facingMode) failed, trying method 2...", firstError);
       }
 
-      // Use back camera if available, otherwise use first camera
-      const cameraId = cameras.length > 1 ? cameras[cameras.length - 1].id : cameras[0].id;
-
-      await html5QrCode.start(
-        cameraId,
-        {
-          fps: 10,
-          qrbox: { width: 250, height: 250 },
-          aspectRatio: 1.0,
-        },
-        async (decodedText) => {
-          if (isProcessing) return;
-          
-          setIsProcessing(true);
-          await html5QrCode.stop();
-          setIsScanning(false);
-
-          // Process the QR code
-          await processQRCode(decodedText);
-        },
-        (errorMessage) => {
-          // Ignore scanning errors (camera noise)
+      // Try method 2: Get cameras and select one
+      try {
+        const cameras = await Html5Qrcode.getCameras();
+        
+        if (!cameras || cameras.length === 0) {
+          throw new Error("No cameras found");
         }
-      );
 
-      setIsScanning(true);
+        // Use back camera if available, otherwise use first camera
+        const cameraId = cameras.length > 1 ? cameras[cameras.length - 1].id : cameras[0].id;
+
+        await html5QrCode.start(
+          cameraId,
+          config,
+          onScanSuccess,
+          onScanFailure
+        );
+        
+        setIsScanning(true);
+        return;
+      } catch (secondError) {
+        console.log("Method 2 (camera selection) failed", secondError);
+        throw secondError;
+      }
     } catch (error: any) {
       console.error("Camera error details:", error);
+      console.error("Error name:", error?.name);
+      console.error("Error message:", error?.message);
+      console.error("Error stack:", error?.stack);
       
       let errorMessage = "Не удалось запустить камеру.";
       
@@ -93,6 +117,9 @@ export default function QRScanner() {
         errorMessage = "Камера не поддерживает запрошенные параметры.";
       } else if (error.name === "TypeError") {
         errorMessage = "Браузер не поддерживает доступ к камере. Используйте современный браузер.";
+      } else if (error.message) {
+        // Show actual error message for debugging
+        errorMessage = `Ошибка: ${error.message}`;
       }
       
       toast({
