@@ -23,6 +23,8 @@ export default function QRScanner() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [diagnosticInfo, setDiagnosticInfo] = useState<string>("");
   const html5QrCodeRef = useRef<Html5Qrcode | null>(null);
+  const lastScanTimeRef = useRef<number>(0);
+  const scannerReadyRef = useRef<boolean>(false);
   const { toast } = useToast();
 
   // Check authentication
@@ -78,8 +80,33 @@ export default function QRScanner() {
       };
 
       const onScanSuccess = async (decodedText: string) => {
-        if (isProcessing) return;
+        // Ignore if already processing
+        if (isProcessing) {
+          console.log("Already processing, ignoring scan");
+          return;
+        }
         
+        // Ignore scans in the first 1.5 seconds after camera starts (warmup period)
+        if (!scannerReadyRef.current) {
+          console.log("Scanner warming up, ignoring scan");
+          return;
+        }
+        
+        // Enforce minimum 2-second interval between scans
+        const now = Date.now();
+        const timeSinceLastScan = now - lastScanTimeRef.current;
+        if (timeSinceLastScan < 2000) {
+          console.log(`Scan too fast (${timeSinceLastScan}ms), ignoring`);
+          return;
+        }
+        
+        // Ignore empty or very short decoded texts
+        if (!decodedText || decodedText.trim().length < 10) {
+          console.log("Decoded text too short or empty, ignoring:", decodedText);
+          return;
+        }
+        
+        lastScanTimeRef.current = now;
         setIsProcessing(true);
         
         console.log("=== QR CODE SCANNED ===");
@@ -126,6 +153,10 @@ export default function QRScanner() {
         }
       };
 
+      // Reset scanner ready flag
+      scannerReadyRef.current = false;
+      lastScanTimeRef.current = 0;
+
       // Try method 1: Use facingMode (simpler and more compatible)
       try {
         await html5QrCode.start(
@@ -134,6 +165,13 @@ export default function QRScanner() {
           onScanSuccess,
           onScanFailure
         );
+        
+        // Wait 1.5 seconds before allowing scans (warmup period)
+        setTimeout(() => {
+          scannerReadyRef.current = true;
+          console.log("Scanner ready for scanning");
+        }, 1500);
+        
         return;
       } catch (firstError) {
         console.log("Method 1 (facingMode) failed, trying method 2...", firstError);
@@ -156,6 +194,12 @@ export default function QRScanner() {
           onScanSuccess,
           onScanFailure
         );
+        
+        // Wait 1.5 seconds before allowing scans (warmup period)
+        setTimeout(() => {
+          scannerReadyRef.current = true;
+          console.log("Scanner ready for scanning");
+        }, 1500);
         
         return;
       } catch (secondError) {
@@ -215,6 +259,8 @@ MediaDevices доступен: ${navigator.mediaDevices ? 'Да' : 'Нет'}
       try {
         await html5QrCodeRef.current.stop();
         setIsScanning(false);
+        scannerReadyRef.current = false;
+        lastScanTimeRef.current = 0;
       } catch (error) {
         console.error("Error stopping scanner:", error);
       }
@@ -298,6 +344,8 @@ MediaDevices доступен: ${navigator.mediaDevices ? 'Да' : 'Нет'}
     setScanResult(null);
     setIsProcessing(false);
     setDiagnosticInfo("");
+    scannerReadyRef.current = false;
+    lastScanTimeRef.current = 0;
     // Restart scanning automatically
     await startScanning();
   };
