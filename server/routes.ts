@@ -55,8 +55,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const usersWithPassCounts = await Promise.all(
         allUsers.map(async (user) => {
           const passes = await storage.getPassRequestsByUserId(user.id);
+          const { password, ...userWithoutPassword } = user;
           return {
-            ...user,
+            ...userWithoutPassword,
             passesCount: passes.length,
           };
         })
@@ -345,8 +346,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const usersWithPassCounts = await Promise.all(
         allUsers.map(async (user) => {
           const passes = await storage.getPassRequestsByUserId(user.id);
+          const { password, ...userWithoutPassword } = user;
           return {
-            ...user,
+            ...userWithoutPassword,
             passesCount: passes.length,
           };
         })
