@@ -87,24 +87,11 @@ export default function PassRequests() {
     window.open(api.passes.downloadPDF(id), '_blank');
   };
 
-  const handleDelete = (id: string) => {
-    console.log('🔥 PARENT handleDelete called with id:', id);
-    console.log('About to call mutate...');
-    try {
-      deletePassMutation.mutate(id);
-      console.log('Mutate called successfully');
-    } catch (error) {
-      console.error('Error calling mutate:', error);
-    }
-  };
-
-  console.log('🔥 PassRequests rendered, handleDelete exists:', !!handleDelete);
-
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-3xl font-bold" data-testid="text-page-title">Пропуска [v2]</h1>
+          <h1 className="text-3xl font-bold" data-testid="text-page-title">Пропуска</h1>
           <p className="text-muted-foreground mt-1">Управление всеми пропусками</p>
         </div>
         <div className="flex gap-2">
@@ -136,9 +123,9 @@ export default function PassRequests() {
         passes={passes}
         onViewDetails={(id) => console.log('View details:', id)}
         onDownload={handleDownload}
-        onDelete={(id) => {
-          console.log('🔥🔥🔥 INLINE DELETE CALLED with id:', id);
-          handleDelete(id);
+        onDelete={(passId: string) => {
+          console.log('DELETE HANDLER CALLED:', passId);
+          deletePassMutation.mutate(passId);
         }}
       />
     </div>
