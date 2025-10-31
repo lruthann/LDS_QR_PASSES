@@ -221,21 +221,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/verify/:qrCode/use", async (req, res) => {
     try {
+      console.log("=== MARKING PASS AS USED ===");
+      console.log("QR Code:", req.params.qrCode);
+      console.log("Request body:", req.body);
+      
       const pass = await storage.getPassRequestByQRCode(req.params.qrCode);
       
+      console.log("Pass found:", pass ? `Yes (ID: ${pass.id})` : "No");
+      
       if (!pass) {
+        console.log("ERROR: Pass not found for QR code:", req.params.qrCode);
         return res.status(404).json({ error: "Пропуск не найден" });
       }
 
       const isUsed = await storage.isPassUsed(pass.id);
+      
+      console.log("Is pass already used:", isUsed);
       
       if (isUsed) {
         return res.status(400).json({ error: "Пропуск уже использован" });
       }
 
       const verifiedBy = req.body.verifiedBy || req.headers['user-agent'];
+      console.log("Verified by:", verifiedBy);
+      
       const usedPass = await storage.markPassAsUsed(pass.id, verifiedBy);
       
+      console.log("Pass marked as used successfully");
       res.json(usedPass);
     } catch (error) {
       console.error("Error marking pass as used:", error);
