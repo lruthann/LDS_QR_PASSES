@@ -67,17 +67,20 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getDuplicatePassRequest(carNumber: string, passDate: string): Promise<PassRequest | undefined> {
-    const result = await db
+    // Check by first 6 characters of car number (without region code)
+    const carNumberPrefix = carNumber.substring(0, 6).toLowerCase();
+    
+    const allPassesOnDate = await db
       .select()
       .from(passRequests)
-      .where(
-        and(
-          eq(passRequests.carNumber, carNumber),
-          eq(passRequests.passDate, passDate)
-        )
-      )
-      .limit(1);
-    return result[0];
+      .where(eq(passRequests.passDate, passDate));
+    
+    // Find any pass where first 6 characters match
+    const duplicate = allPassesOnDate.find(pass => 
+      pass.carNumber.substring(0, 6).toLowerCase() === carNumberPrefix
+    );
+    
+    return duplicate;
   }
 
   async getAllPassRequests(): Promise<PassRequest[]> {
