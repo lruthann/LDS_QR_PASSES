@@ -37,28 +37,30 @@ export default function QRScanner() {
 
   const startScanning = async () => {
     try {
-      // First, request camera permission explicitly
-      try {
-        await navigator.mediaDevices.getUserMedia({ 
-          video: { facingMode: "environment" } 
-        });
-      } catch (permissionError) {
+      const html5QrCode = new Html5Qrcode("qr-reader");
+      html5QrCodeRef.current = html5QrCode;
+
+      // Try to get available cameras first
+      const cameras = await Html5Qrcode.getCameras();
+      
+      if (!cameras || cameras.length === 0) {
         toast({
-          title: "Необходимо разрешение",
-          description: "Для сканирования QR-кодов необходимо разрешить доступ к камере в настройках браузера.",
+          title: "Камера не найдена",
+          description: "На вашем устройстве не найдена камера.",
           variant: "destructive",
         });
         return;
       }
 
-      const html5QrCode = new Html5Qrcode("qr-reader");
-      html5QrCodeRef.current = html5QrCode;
+      // Use back camera if available, otherwise use first camera
+      const cameraId = cameras.length > 1 ? cameras[cameras.length - 1].id : cameras[0].id;
 
       await html5QrCode.start(
-        { facingMode: "environment" }, // Use back camera
+        cameraId,
         {
           fps: 10,
           qrbox: { width: 250, height: 250 },
+          aspectRatio: 1.0,
         },
         async (decodedText) => {
           if (isProcessing) return;
@@ -77,10 +79,25 @@ export default function QRScanner() {
 
       setIsScanning(true);
     } catch (error: any) {
-      console.error("Camera error:", error);
+      console.error("Camera error details:", error);
+      
+      let errorMessage = "Не удалось запустить камеру.";
+      
+      if (error.name === "NotAllowedError" || error.name === "PermissionDeniedError") {
+        errorMessage = "Доступ к камере запрещен. Разрешите доступ в настройках браузера.";
+      } else if (error.name === "NotFoundError" || error.name === "DevicesNotFoundError") {
+        errorMessage = "Камера не найдена на устройстве.";
+      } else if (error.name === "NotReadableError" || error.name === "TrackStartError") {
+        errorMessage = "Камера используется другим приложением.";
+      } else if (error.name === "OverconstrainedError") {
+        errorMessage = "Камера не поддерживает запрошенные параметры.";
+      } else if (error.name === "TypeError") {
+        errorMessage = "Браузер не поддерживает доступ к камере. Используйте современный браузер.";
+      }
+      
       toast({
         title: "Ошибка камеры",
-        description: "Не удалось запустить камеру. Проверьте разрешения в настройках браузера.",
+        description: errorMessage,
         variant: "destructive",
       });
     }
