@@ -71,9 +71,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const validatedData = insertUserSchema.parse(req.body);
       
-      const existing = await storage.getUserByTelegramId(validatedData.telegramId);
-      if (existing) {
-        return res.status(409).json({ error: "Пользователь с таким Telegram ID уже существует" });
+      // Check for duplicate telegram ID if provided
+      if (validatedData.telegramId) {
+        const existing = await storage.getUserByTelegramId(validatedData.telegramId);
+        if (existing) {
+          return res.status(409).json({ error: "Пользователь с таким Telegram ID уже существует" });
+        }
+      }
+
+      // Check for duplicate username if provided
+      if (validatedData.username) {
+        const existing = await storage.getUserByUsername(validatedData.username);
+        if (existing) {
+          return res.status(409).json({ error: "Пользователь с таким логином уже существует" });
+        }
       }
 
       const user = await storage.createUser(validatedData);

@@ -12,6 +12,13 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { api } from "@/lib/api";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -21,6 +28,10 @@ export default function Users() {
   const [fullName, setFullName] = useState("");
   const [telegramId, setTelegramId] = useState("");
   const [vipLodgeNumber, setVipLodgeNumber] = useState("");
+  const [phoneNumber, setPhoneNumber] = useState("");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [role, setRole] = useState<"user" | "controller" | "admin">("user");
   const { toast } = useToast();
 
   const { data: users = [] } = useQuery({
@@ -37,13 +48,17 @@ export default function Users() {
       setFullName("");
       setTelegramId("");
       setVipLodgeNumber("");
+      setPhoneNumber("");
+      setUsername("");
+      setPassword("");
+      setRole("user");
       toast({
-        title: "User created successfully",
+        title: "Пользователь создан",
       });
     },
     onError: (error: Error) => {
       toast({
-        title: "Failed to create user",
+        title: "Ошибка создания пользователя",
         description: error.message,
         variant: "destructive",
       });
@@ -70,12 +85,40 @@ export default function Users() {
 
   const handleCreateUser = (e: React.FormEvent) => {
     e.preventDefault();
-    createUserMutation.mutate({
+    
+    const userData: any = {
       fullName,
-      telegramId,
-      vipLodgeNumber,
-      role: "user",
-    });
+      role,
+    };
+
+    if (role === "user") {
+      // VIP members require telegram and lodge number
+      if (!telegramId || !vipLodgeNumber) {
+        toast({
+          title: "Ошибка",
+          description: "Для пользователя требуется Telegram ID и номер ВИП ложи",
+          variant: "destructive",
+        });
+        return;
+      }
+      userData.telegramId = telegramId;
+      userData.vipLodgeNumber = vipLodgeNumber;
+      userData.phoneNumber = phoneNumber;
+    } else {
+      // Controllers and admins require username and password
+      if (!username || !password) {
+        toast({
+          title: "Ошибка",
+          description: "Для контролера/администратора требуется логин и пароль",
+          variant: "destructive",
+        });
+        return;
+      }
+      userData.username = username;
+      userData.password = password;
+    }
+
+    createUserMutation.mutate(userData);
   };
 
   const handleExport = () => {
@@ -113,7 +156,21 @@ export default function Users() {
               </DialogHeader>
               <form onSubmit={handleCreateUser} className="space-y-4">
                 <div>
-                  <Label htmlFor="fullName">Full Name</Label>
+                  <Label htmlFor="role">Роль</Label>
+                  <Select value={role} onValueChange={(value: any) => setRole(value)}>
+                    <SelectTrigger data-testid="select-user-role">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="user">Пользователь (VIP)</SelectItem>
+                      <SelectItem value="controller">Контролер</SelectItem>
+                      <SelectItem value="admin">Администратор</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div>
+                  <Label htmlFor="fullName">ФИО</Label>
                   <Input
                     id="fullName"
                     value={fullName}
@@ -122,30 +179,67 @@ export default function Users() {
                     data-testid="input-user-full-name"
                   />
                 </div>
-                <div>
-                  <Label htmlFor="telegramId">Telegram ID</Label>
-                  <Input
-                    id="telegramId"
-                    value={telegramId}
-                    onChange={(e) => setTelegramId(e.target.value)}
-                    placeholder="@username"
-                    required
-                    data-testid="input-user-telegram"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="vipLodgeNumber">VIP Lodge Number</Label>
-                  <Input
-                    id="vipLodgeNumber"
-                    value={vipLodgeNumber}
-                    onChange={(e) => setVipLodgeNumber(e.target.value)}
-                    placeholder="VIP-XX"
-                    required
-                    data-testid="input-user-vip-lodge"
-                  />
-                </div>
+
+                {role === "user" ? (
+                  <>
+                    <div>
+                      <Label htmlFor="telegramId">Telegram ID</Label>
+                      <Input
+                        id="telegramId"
+                        value={telegramId}
+                        onChange={(e) => setTelegramId(e.target.value)}
+                        placeholder="@username"
+                        data-testid="input-user-telegram"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="vipLodgeNumber">Номер ВИП ложи</Label>
+                      <Input
+                        id="vipLodgeNumber"
+                        value={vipLodgeNumber}
+                        onChange={(e) => setVipLodgeNumber(e.target.value)}
+                        placeholder="VIP-XX"
+                        data-testid="input-user-vip-lodge"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="phoneNumber">Телефон</Label>
+                      <Input
+                        id="phoneNumber"
+                        value={phoneNumber}
+                        onChange={(e) => setPhoneNumber(e.target.value)}
+                        placeholder="+7..."
+                        data-testid="input-user-phone"
+                      />
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div>
+                      <Label htmlFor="username">Логин</Label>
+                      <Input
+                        id="username"
+                        value={username}
+                        onChange={(e) => setUsername(e.target.value)}
+                        placeholder="controller1"
+                        data-testid="input-user-username"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="password">Пароль</Label>
+                      <Input
+                        id="password"
+                        type="password"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        data-testid="input-user-password"
+                      />
+                    </div>
+                  </>
+                )}
+
                 <Button type="submit" className="w-full" data-testid="button-submit-user">
-                  Create User
+                  Создать пользователя
                 </Button>
               </form>
             </DialogContent>
