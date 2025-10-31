@@ -6,12 +6,19 @@ This project is an automated vehicle pass management system for VIP lodge member
 
 ## Recent Changes (October 31, 2025)
 
+### Role-Based Architecture Migration (Latest)
+- **Unified users table with role-based system**: Migrated from separate `controllers` table to single `users` table with `role` field ("user", "controller", "admin")
+- **Username/password authentication**: Added `username` and `password` fields to users table for controllers and admins
+- **Flexible field requirements**: VIP members (role="user") require `telegramId`, `vipLodgeNumber`, `phoneNumber`; Controllers/admins require `username`, `password`
+- **Updated admin interface**: Users page now supports creating all three user types with role-specific form fields
+- **Controller authentication API**: `/api/controller/login` validates username/password and checks role (controller or admin only)
+
+### Telegram Bot Improvements
 - Completely refactored Telegram bot to use step-by-step dialog system with conversation state management
 - Registration now asks sequentially: ФИО → VIP lodge number → phone number
 - Pass requests now ask sequentially: car number → brand → date
 - User data (fullName, phoneNumber) automatically used when creating passes
 - Added `/cancel` command to abort current operation
-- Added `phoneNumber` field to users table with default value for existing records
 - Improved field validation: car numbers must contain digits, car brands cannot contain excessive digits
 
 ## User Preferences
@@ -31,7 +38,11 @@ The backend is built with Node.js, Express.js, and TypeScript, using ESM. Drizzl
 ### Data Storage
 
 The system uses a PostgreSQL database (Neon) with three main tables:
-- `users`: Stores VIP lodge member details, including `telegramId`, `vipLodgeNumber`, `fullName`, and `phoneNumber`.
+- `users`: Unified table for all system users with role-based access:
+  - **VIP members** (role="user"): `telegramId`, `vipLodgeNumber`, `fullName`, `phoneNumber`
+  - **Controllers** (role="controller"): `username`, `password`, `fullName`
+  - **Admins** (role="admin"): `username`, `password`, `fullName`
+  - All fields except `fullName` and `role` are optional to support different user types
 - `passRequests`: Stores vehicle pass applications, including `carNumber`, `carBrand`, `passDate`, `fullName`, `ownerPhone`, and a unique `qrCode`.
 - `usedPasses`: Tracks verified and used passes to prevent double-use.
 

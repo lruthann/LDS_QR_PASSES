@@ -92,11 +92,11 @@ export default function Users() {
     };
 
     if (role === "user") {
-      // VIP members require telegram and lodge number
-      if (!telegramId || !vipLodgeNumber) {
+      // VIP members require telegram, lodge number, and phone
+      if (!telegramId || !vipLodgeNumber || !phoneNumber) {
         toast({
           title: "Ошибка",
-          description: "Для пользователя требуется Telegram ID и номер ВИП ложи",
+          description: "Для пользователя требуется Telegram ID, номер ВИП ложи и телефон",
           variant: "destructive",
         });
         return;

@@ -5,6 +5,7 @@ import { qrService } from "./qr-service";
 import { telegramBotService } from "./telegram-bot";
 import { insertUserSchema, insertPassRequestSchema } from "@shared/schema";
 import { z } from "zod";
+import bcrypt from "bcryptjs";
 
 const requireAuth = (req: Request, res: Response, next: NextFunction) => {
   if (req.session?.isAdmin) {
@@ -71,6 +72,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const validatedData = insertUserSchema.parse(req.body);
       
+      // Validate role-specific required fields
+      if (validatedData.role === "user") {
+        if (!validatedData.telegramId || !validatedData.vipLodgeNumber || !validatedData.phoneNumber) {
+          return res.status(400).json({ 
+            error: "Для пользователя требуется Telegram ID, номер ВИП ложи и телефон" 
+          });
+        }
+      } else if (validatedData.role === "controller" || validatedData.role === "admin") {
+        if (!validatedData.username || !validatedData.password) {
+          return res.status(400).json({ 
+            error: "Для контролера/администратора требуется логин и пароль" 
+          });
+        }
+      }
+      
       // Check for duplicate telegram ID if provided
       if (validatedData.telegramId) {
         const existing = await storage.getUserByTelegramId(validatedData.telegramId);
@@ -87,8 +103,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
 
+      // Hash password for controllers and admins
+      if (validatedData.password) {
+        const hashedPassword = await bcrypt.hash(validatedData.password, 10);
+        validatedData.password = hashedPassword;
+      }
+
       const user = await storage.createUser(validatedData);
-      res.status(201).json(user);
+      
+      // Don't return password in response
+      const { password, ...userWithoutPassword } = user;
+      res.status(201).json(userWithoutPassword);
     } catch (error) {
       if (error instanceof z.ZodError) {
         return res.status(400).json({ error: "Неверные данные", details: error.errors });
@@ -415,7 +440,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const user = await storage.getUserByUsername(username);
       
-      if (!user || user.password !== password) {
+      if (!user || !user.password) {
+        return res.status(401).json({ error: "Неверное имя пользователя или пароль" });
+      }
+
+      // Verify password using bcrypt
+      const passwordMatch = await bcrypt.compare(password, user.password);
+      if (!passwordMatch) {
         return res.status(401).json({ error: "Неверное имя пользователя или пароль" });
       }
 
