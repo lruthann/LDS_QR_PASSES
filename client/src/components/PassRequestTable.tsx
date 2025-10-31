@@ -36,6 +36,7 @@ interface PassRequestTableProps {
   onViewDetails?: (id: string) => void;
   onDownload?: (id: string) => void;
   onDelete?: (id: string) => void;
+  deletePassMutation?: any;
 }
 
 export default function PassRequestTable({
@@ -43,12 +44,14 @@ export default function PassRequestTable({
   onViewDetails,
   onDownload,
   onDelete,
+  deletePassMutation,
 }: PassRequestTableProps) {
   console.log('🚀🚀🚀 passesCount:', passes.length);
   console.log('🚀🚀🚀 onViewDetails:', typeof onViewDetails);
   console.log('🚀🚀🚀 onDownload:', typeof onDownload);
   console.log('🚀🚀🚀 onDelete:', typeof onDelete);
   console.log('🚀🚀🚀 onDelete value:', onDelete);
+  console.log('🚀🚀🚀 deletePassMutation:', typeof deletePassMutation);
 
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [passToDelete, setPassToDelete] = useState<PassRequest | null>(null);
@@ -61,19 +64,18 @@ export default function PassRequestTable({
   };
 
   const handleConfirmDelete = () => {
-    console.log('Confirm delete clicked, passToDelete:', passToDelete);
-    console.log('onDelete prop:', onDelete);
-    console.log('onDelete typeof:', typeof onDelete);
+    console.log('✅ Confirm delete clicked, passToDelete:', passToDelete);
     if (passToDelete) {
-      console.log('Calling onDelete with id:', passToDelete.id);
-      if (onDelete) {
+      console.log('✅ Calling deletePassMutation.mutate with id:', passToDelete.id);
+      if (deletePassMutation) {
+        deletePassMutation.mutate(passToDelete.id);
+        console.log('✅ deletePassMutation.mutate called successfully!');
+      } else if (onDelete) {
         onDelete(passToDelete.id);
-        console.log('onDelete successfully called!');
+        console.log('✅ onDelete called successfully!');
       } else {
-        console.error('ERROR: onDelete prop is undefined or null!');
+        console.error('❌ ERROR: Both deletePassMutation and onDelete are undefined!');
       }
-    } else {
-      console.log('No pass to delete!');
     }
     setDeleteDialogOpen(false);
     setPassToDelete(null);

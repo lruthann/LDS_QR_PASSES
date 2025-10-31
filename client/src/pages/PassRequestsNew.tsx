@@ -132,7 +132,7 @@ export default function PassRequests() {
         passes={passes as any}
         onViewDetails={(id) => console.log('View details:', id)}
         onDownload={handleDownload}
-        onDelete={handleDeletePass}
+        deletePassMutation={deletePassMutation}
       />
     </div>
   );
