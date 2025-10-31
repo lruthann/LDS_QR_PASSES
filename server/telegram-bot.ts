@@ -346,6 +346,27 @@ export class TelegramBotService {
       }
 
       const passDate = text;
+      
+      // Validate date format (YYYY-MM-DD)
+      const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
+      if (!dateRegex.test(passDate)) {
+        await this.bot.sendMessage(
+          chatId,
+          "❌ Неверный формат даты. Используйте ГГГГ-ММ-ДД (например, 2025-11-01):"
+        );
+        return;
+      }
+      
+      // Validate date is valid
+      const dateObj = new Date(passDate);
+      if (isNaN(dateObj.getTime())) {
+        await this.bot.sendMessage(
+          chatId,
+          "❌ Указана некорректная дата. Попробуйте снова (например, 2025-11-01):"
+        );
+        return;
+      }
+
       const { carNumber, carBrand } = conversation.data;
 
       // Check for duplicate pass
