@@ -136,7 +136,10 @@ export default function PassRequests() {
         passes={passes}
         onViewDetails={(id) => console.log('View details:', id)}
         onDownload={handleDownload}
-        onDelete={handleDelete}
+        onDelete={(id) => {
+          console.log('🔥🔥🔥 INLINE DELETE CALLED with id:', id);
+          handleDelete(id);
+        }}
       />
     </div>
   );
