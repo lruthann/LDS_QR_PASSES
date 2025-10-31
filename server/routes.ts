@@ -168,6 +168,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.delete("/api/passes/:id", requireAuth, async (req, res) => {
+    try {
+      const pass = await storage.getPassRequest(req.params.id);
+      if (!pass) {
+        return res.status(404).json({ error: "Пропуск не найден" });
+      }
+
+      await storage.deletePassRequest(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting pass:", error);
+      res.status(500).json({ error: "Ошибка удаления пропуска" });
+    }
+  });
+
   app.get("/api/verify/:qrCode", async (req, res) => {
     try {
       const pass = await storage.getPassRequestByQRCode(req.params.qrCode);

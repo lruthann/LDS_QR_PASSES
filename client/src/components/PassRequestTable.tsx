@@ -1,4 +1,5 @@
-import { Eye, Download } from "lucide-react";
+import { useState } from "react";
+import { Eye, Download, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -9,6 +10,16 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 interface PassRequest {
   id: string;
@@ -24,13 +35,31 @@ interface PassRequestTableProps {
   passes: PassRequest[];
   onViewDetails?: (id: string) => void;
   onDownload?: (id: string) => void;
+  onDelete?: (id: string) => void;
 }
 
 export default function PassRequestTable({
   passes,
   onViewDetails,
   onDownload,
+  onDelete,
 }: PassRequestTableProps) {
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [passToDelete, setPassToDelete] = useState<PassRequest | null>(null);
+
+  const handleDeleteClick = (pass: PassRequest) => {
+    setPassToDelete(pass);
+    setDeleteDialogOpen(true);
+  };
+
+  const handleConfirmDelete = () => {
+    if (passToDelete) {
+      onDelete?.(passToDelete.id);
+    }
+    setDeleteDialogOpen(false);
+    setPassToDelete(null);
+  };
+
   return (
     <div className="border rounded-md overflow-hidden">
       <div className="overflow-x-auto">
@@ -82,6 +111,14 @@ export default function PassRequestTable({
                     >
                       <Download className="w-4 h-4" />
                     </Button>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      onClick={() => handleDeleteClick(pass)}
+                      data-testid={`button-delete-${pass.id}`}
+                    >
+                      <Trash2 className="w-4 h-4 text-destructive" />
+                    </Button>
                   </div>
                 </TableCell>
               </TableRow>
@@ -89,6 +126,29 @@ export default function PassRequestTable({
           </TableBody>
         </Table>
       </div>
+
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Удалить пропуск?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Вы уверены, что хотите удалить пропуск для автомобиля{" "}
+              <span className="font-mono font-bold">{passToDelete?.carNumber}</span>?
+              Это действие нельзя отменить.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel data-testid="button-cancel-delete">Отмена</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleConfirmDelete}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              data-testid="button-confirm-delete"
+            >
+              Удалить
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

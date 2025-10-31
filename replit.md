@@ -17,7 +17,17 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes (October 31, 2025)
 
-### Latest Update (October 31, 2025 - 03:40)
+### Latest Update (October 31, 2025 - 03:46)
+- **Pass Deletion Feature**: Added ability for administrators to delete passes from database
+  - Delete button (trash icon) added to each pass in the table
+  - Confirmation dialog before deletion to prevent accidental deletions
+  - Shows car number in confirmation message for clarity
+  - Automatically deletes related records from used_passes table
+  - Invalidates cache and updates statistics after deletion
+  - All UI text in Russian: "Удалить пропуск?", "Вы уверены?", "Пропуск удален"
+  - Protected by admin authentication - only authenticated admins can delete
+
+### Previous Update (October 31, 2025 - 03:40)
 - **Fixed Duplicate Pass Detection**: Enhanced validation to prevent duplicate passes system-wide
   - Previous logic: checked duplicates only for same user + same car + same date
   - New logic: checks duplicates for same car + same date (regardless of user)

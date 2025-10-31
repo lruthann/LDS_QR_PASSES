@@ -76,6 +76,7 @@ export const api = {
       ownerPhone: string;
       passDate: string;
     }) => apiRequest<PassWithQR>("/api/passes", { method: "POST", body: JSON.stringify(data) }),
+    delete: (id: string) => apiRequest(`/api/passes/${id}`, { method: "DELETE" }),
     downloadPDF: (id: string) => `/api/passes/${id}/download`,
     exportCSV: () => `/api/export/passes`,
   },

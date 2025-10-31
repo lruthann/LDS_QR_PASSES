@@ -20,6 +20,7 @@ export interface IStorage {
   getPassRequestsByDate(date: string): Promise<PassRequest[]>;
   getPassCountByUserAndDate(userId: string, date: string): Promise<number>;
   getPassesByUserAndDate(userId: string, date: string): Promise<PassRequest[]>;
+  deletePassRequest(id: string): Promise<void>;
   
   markPassAsUsed(passId: string, verifiedBy?: string): Promise<UsedPass>;
   isPassUsed(passId: string): Promise<boolean>;
@@ -104,6 +105,13 @@ export class DatabaseStorage implements IStorage {
       .select()
       .from(passRequests)
       .where(and(eq(passRequests.userId, userId), eq(passRequests.passDate, date)));
+  }
+
+  async deletePassRequest(id: string): Promise<void> {
+    // First delete any used_passes records that reference this pass
+    await db.delete(usedPasses).where(eq(usedPasses.passId, id));
+    // Then delete the pass request itself
+    await db.delete(passRequests).where(eq(passRequests.id, id));
   }
 
   async markPassAsUsed(passId: string, verifiedBy?: string): Promise<UsedPass> {
