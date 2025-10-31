@@ -86,35 +86,37 @@ export default function QRScanner() {
         console.log("Decoded text:", decodedText);
         console.log("Length:", decodedText.length);
         
-        // Show toast to user
-        toast({
-          title: "QR-код распознан",
-          description: `Код: ${decodedText.substring(0, 20)}...`,
-        });
-        
-        // Validate that it looks like a UUID (basic check)
+        // Extract UUID from the text (it might be a URL or have extra text)
         // UUID format: xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
-        const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+        const uuidPattern = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
+        const match = decodedText.match(uuidPattern);
         
-        if (!uuidPattern.test(decodedText)) {
-          console.log("Not a valid pass UUID, ignoring:", decodedText);
+        if (!match) {
+          console.log("No UUID found in QR code:", decodedText);
           toast({
             title: "Неверный формат",
-            description: "Это не QR-код пропуска. Ожидается UUID.",
+            description: "QR-код не содержит идентификатор пропуска.",
             variant: "destructive",
           });
           setIsProcessing(false);
           return;
         }
 
-        console.log("Valid UUID detected, processing...");
+        const qrCode = match[0];
+        console.log("Valid UUID extracted:", qrCode);
+        
+        // Show toast to user
+        toast({
+          title: "QR-код распознан",
+          description: `Проверяю пропуск...`,
+        });
 
         // Stop the camera only after validating it's a proper QR code
         await html5QrCode.stop();
         setIsScanning(false);
 
-        // Process the QR code
-        await processQRCode(decodedText);
+        // Process the QR code using the extracted UUID
+        await processQRCode(qrCode);
       };
 
       const onScanFailure = (errorMessage: string) => {
