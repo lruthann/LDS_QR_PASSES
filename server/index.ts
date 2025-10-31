@@ -110,14 +110,23 @@ app.use((req, res, next) => {
     log(`serving on port ${port}`);
     
     // Setup Telegram webhook after server starts
-    if (process.env.TELEGRAM_LDS_PASS_BOT_TOKEN && process.env.REPLIT_DEV_DOMAIN) {
-      setTimeout(async () => {
-        try {
-          await telegramBotService.setupWebhook(process.env.REPLIT_DEV_DOMAIN!);
-        } catch (error) {
-          log(`Failed to setup Telegram webhook: ${error}`);
-        }
-      }, 2000);
+    if (process.env.TELEGRAM_LDS_PASS_BOT_TOKEN) {
+      // Get domain - REPLIT_DOMAINS works in both dev and production
+      const domains = process.env.REPLIT_DOMAINS || process.env.REPLIT_DEV_DOMAIN;
+      const domain = domains?.split(',')[0]; // Use first domain if multiple
+      
+      if (domain) {
+        setTimeout(async () => {
+          try {
+            log(`Setting up Telegram webhook for domain: ${domain}`);
+            await telegramBotService.setupWebhook(domain);
+          } catch (error) {
+            log(`Failed to setup Telegram webhook: ${error}`);
+          }
+        }, 2000);
+      } else {
+        log('⚠️  No domain found for Telegram webhook.');
+      }
     }
   });
 })();

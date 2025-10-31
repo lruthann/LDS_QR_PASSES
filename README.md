@@ -90,12 +90,11 @@ ADMIN_QR_PASSWORD=your_secure_password
 # Секрет для сессий
 SESSION_SECRET=your_session_secret
 
-# Домен (для webhook и QR-кодов)
-REPLIT_DEV_DOMAIN=your-domain.com
-
 # Режим окружения
 NODE_ENV=development
 ```
+
+**Примечание:** Переменная `REPLIT_DOMAINS` устанавливается автоматически в Replit и используется для настройки Telegram webhook как в development, так и в production.
 
 4. **Инициализируйте базу данных:**
 ```bash
