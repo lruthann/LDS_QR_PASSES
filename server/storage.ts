@@ -56,8 +56,8 @@ export class DatabaseStorage implements IStorage {
     await db.delete(users).where(eq(users.id, id));
   }
 
-  async createPassRequest(insertPass: InsertPassRequest): Promise<PassRequest> {
-    const result = await db.insert(passRequests).values(insertPass).returning();
+  async createPassRequest(insertPass: Omit<InsertPassRequest, 'qrCode'> & { qrCode: string, status?: string }): Promise<PassRequest> {
+    const result = await db.insert(passRequests).values(insertPass as any).returning();
     return result[0];
   }
 

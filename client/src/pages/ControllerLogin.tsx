@@ -20,11 +20,16 @@ export default function ControllerLogin() {
     setIsLoading(true);
 
     try {
-      await apiRequest("/api/controller/login", {
+      const response = await fetch("/api/controller/login", {
         method: "POST",
         body: JSON.stringify({ username, password }),
         headers: { "Content-Type": "application/json" },
       });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error);
+      }
 
       toast({
         title: "Вход выполнен",

@@ -12,6 +12,8 @@ import PassRequests from "@/pages/PassRequests";
 import Users from "@/pages/Users";
 import VerifyPass from "@/pages/VerifyPass";
 import Login from "@/pages/Login";
+import ControllerLogin from "@/pages/ControllerLogin";
+import QRScanner from "@/pages/QRScanner";
 import NotFound from "@/pages/not-found";
 import { LogOut } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
@@ -41,6 +43,8 @@ function Router() {
   return (
     <Switch>
       <Route path="/login" component={Login} />
+      <Route path="/controller-login" component={ControllerLogin} />
+      <Route path="/scanner" component={QRScanner} />
       <Route path="/">
         {() => <ProtectedRoute component={Dashboard} />}
       </Route>
@@ -115,12 +119,12 @@ function AuthenticatedLayout() {
 
 export default function App() {
   const [location] = useLocation();
-  const isLoginPage = location === "/login";
+  const isPublicPage = location === "/login" || location === "/controller-login" || location === "/scanner";
 
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        {isLoginPage ? (
+        {isPublicPage ? (
           <>
             <Router />
             <Toaster />

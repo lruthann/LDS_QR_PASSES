@@ -1,0 +1,297 @@
+import { useState, useEffect, useRef } from "react";
+import { useLocation } from "wouter";
+import { Html5Qrcode } from "html5-qrcode";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
+import { CheckCircle2, XCircle, Camera, LogOut, RotateCw } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+
+interface ScanResult {
+  success: boolean;
+  carNumber?: string;
+  carBrand?: string;
+  fullName?: string;
+  passDate?: string;
+  message?: string;
+}
+
+export default function QRScanner() {
+  const [, setLocation] = useLocation();
+  const [isScanning, setIsScanning] = useState(false);
+  const [scanResult, setScanResult] = useState<ScanResult | null>(null);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const html5QrCodeRef = useRef<Html5Qrcode | null>(null);
+  const { toast } = useToast();
+
+  // Check authentication
+  const { data: authStatus } = useQuery<{ isAuthenticated: boolean; controller?: { id: string; fullName: string } }>({
+    queryKey: ["/api/controller/status"],
+  });
+
+  useEffect(() => {
+    if (authStatus && !authStatus.isAuthenticated) {
+      setLocation("/controller-login");
+    }
+  }, [authStatus, setLocation]);
+
+  const startScanning = async () => {
+    try {
+      const html5QrCode = new Html5Qrcode("qr-reader");
+      html5QrCodeRef.current = html5QrCode;
+
+      await html5QrCode.start(
+        { facingMode: "environment" }, // Use back camera
+        {
+          fps: 10,
+          qrbox: { width: 250, height: 250 },
+        },
+        async (decodedText) => {
+          if (isProcessing) return;
+          
+          setIsProcessing(true);
+          await html5QrCode.stop();
+          setIsScanning(false);
+
+          // Process the QR code
+          await processQRCode(decodedText);
+        },
+        (errorMessage) => {
+          // Ignore scanning errors (camera noise)
+        }
+      );
+
+      setIsScanning(true);
+    } catch (error: any) {
+      console.error("Camera error:", error);
+      toast({
+        title: "Ошибка камеры",
+        description: "Не удалось запустить камеру. Проверьте разрешения.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const stopScanning = async () => {
+    if (html5QrCodeRef.current && isScanning) {
+      try {
+        await html5QrCodeRef.current.stop();
+        setIsScanning(false);
+      } catch (error) {
+        console.error("Error stopping scanner:", error);
+      }
+    }
+  };
+
+  const processQRCode = async (qrCode: string) => {
+    try {
+      // Verify pass
+      const verifyResponse = await fetch(`/api/verify/${qrCode}`);
+      if (!verifyResponse.ok) {
+        throw new Error("Пропуск не найден или недействителен");
+      }
+      const passData = await verifyResponse.json();
+
+      // Mark as used
+      const useResponse = await fetch(`/api/verify/${qrCode}/use`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          verifiedBy: authStatus?.controller?.fullName || "Контролер",
+        }),
+      });
+      
+      if (!useResponse.ok) {
+        const error = await useResponse.json();
+        throw new Error(error.error || "Не удалось отметить пропуск как использованный");
+      }
+
+      // Show success
+      setScanResult({
+        success: true,
+        carNumber: passData.pass.carNumber,
+        carBrand: passData.pass.carBrand,
+        fullName: passData.pass.fullName,
+        passDate: passData.pass.passDate,
+      });
+
+      // Play success sound (optional)
+      playSuccessSound();
+    } catch (error: any) {
+      // Show error
+      setScanResult({
+        success: false,
+        message: error.message || "Пропуск недействителен или уже использован",
+      });
+
+      // Play error sound (optional)
+      playErrorSound();
+    } finally {
+      setIsProcessing(false);
+
+      // Auto-reset after 5 seconds
+      setTimeout(() => {
+        setScanResult(null);
+      }, 5000);
+    }
+  };
+
+  const playSuccessSound = () => {
+    const audio = new Audio("data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBzV+0fPTgjMGHm7A7+OZSA0PVajm7q1aFw1Kn+HyvGsgBzF6zfLZhTMGH23A7uaXRw0PVajm7axaFw1Kn+HyvGsgBzF6zfLZhTMGH23A7uaXRw0PVajm7axaFw1Kn+HyvGsgBzF6zfLZhTMGH23A7uaXRw0PVajm7axaFw1Kn+HyvGsgBzF6zfLZhTMGH23A7uaXRw0PVajm7axaFw1Kn+HyvGsgBzF6zfLZhTMGH23A7uaXRw0PVajm7axaFw1Kn+HyvGsgBzF6zfLZhTMGH23A7uaXRw0PVajm7axaFw1Kn+HyvGsgBzF6zfLZhTMGH23A7uaXRw0PVajm7axaFw1Kn+HyvGsgBzF6zfLZhTMGH23A7uaXRw0PVajm7axaFw1Kn+HyvGsgBzF6zfLZhTMGH23A7uaXRw0PVajm7axaFw1Kn+HyvGsgBzF6zfLZhTMGH23A7uaXRw==");
+    audio.play().catch(() => {});
+  };
+
+  const playErrorSound = () => {
+    const audio = new Audio("data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACAgYSEhYaGh4eIiYmKiouLjI2Njo+PkJCRkpKTlJSVlZaXl5iYmZqam5ucnZ2en5+goaGio6OkpaWmp6eoqKmqqayrrK2trq+vsbGysrO0tLW1t7e4ubq6u7y8vb6+v8DBwcPDxMXFxsfHyMnJysrLzM3Nzs/P0NDR0tLT1NTV1dbX19jY2dra29zd3d7f3+Dh4uLj4+Tk5ebm5+jp6err7Ozt7u7v8PDx8vLz9PX19vf3+Pj5+fr6+/z8/f39/v7///////8AAP///////v79/f38+/v6+vn5+Pj39vb19PTz8vLx8O/v7u3s7Ovq6ujn5ubk5OPi4uHg4N/e3t3c29vZ2djX19bV1NPT0tHQ0M/Ozc3My8rJycjHx8bFxMPDwsHAv769vLy7urm5uLa2tbS0srGxr6+urayrq6qop6enpqSko6KioKCfnp6dnJuamZmYlpaVlJOTkpCPjY2MjIqJh4aGhIODgYCA/////P38/Pr5+Pf29fTz8fDv7uzs6+nm5+bl5OPi4N/e3dza2djX1tXU0tHQz83My8nIx8bEw8K/vry7ubm2tbSzsK+urKqpqKakop+dnJqYl5WTkY+NjIqHhoSCgH5+fHp6eHV0c3Bva2lmZGNhXVxbWFZVUlBOTElGREJAQD0=" );
+    audio.play().catch(() => {});
+  };
+
+  const handleLogout = async () => {
+    try {
+      await stopScanning();
+      await fetch("/api/controller/logout", { method: "POST" });
+      setLocation("/controller-login");
+    } catch (error) {
+      console.error("Logout error:", error);
+    }
+  };
+
+  const resetScanner = () => {
+    setScanResult(null);
+    setIsProcessing(false);
+  };
+
+  if (!authStatus?.isAuthenticated) {
+    return null;
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-background via-primary/5 to-background flex flex-col">
+      {/* Header */}
+      <div className="bg-card border-b p-4 flex justify-between items-center">
+        <div>
+          <h1 className="text-xl font-bold">Сканер пропусков</h1>
+          <p className="text-sm text-muted-foreground">{authStatus.controller?.fullName}</p>
+        </div>
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={handleLogout}
+          data-testid="button-logout"
+        >
+          <LogOut className="w-5 h-5" />
+        </Button>
+      </div>
+
+      {/* Main Content */}
+      <div className="flex-1 flex flex-col items-center justify-center p-4">
+        {!scanResult && !isScanning && (
+          <Card className="w-full max-w-md p-8 text-center space-y-6">
+            <div className="mx-auto w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center">
+              <Camera className="w-10 h-10 text-primary" />
+            </div>
+            <div>
+              <h2 className="text-2xl font-bold mb-2">Готов к сканированию</h2>
+              <p className="text-muted-foreground">
+                Нажмите кнопку для запуска камеры и сканирования QR-кода
+              </p>
+            </div>
+            <Button
+              size="lg"
+              className="w-full"
+              onClick={startScanning}
+              data-testid="button-start-scan"
+            >
+              <Camera className="w-5 h-5 mr-2" />
+              Начать сканирование
+            </Button>
+          </Card>
+        )}
+
+        {isScanning && !scanResult && (
+          <div className="w-full max-w-md space-y-4">
+            <Card className="p-4">
+              <div id="qr-reader" className="w-full"></div>
+            </Card>
+            <Button
+              variant="outline"
+              className="w-full"
+              onClick={stopScanning}
+              data-testid="button-stop-scan"
+            >
+              Остановить сканирование
+            </Button>
+          </div>
+        )}
+
+        {scanResult && (
+          <div className="w-full max-w-md space-y-6 animate-in fade-in zoom-in duration-300">
+            {scanResult.success ? (
+              <Card className="p-8 text-center space-y-6 border-green-500 bg-green-50 dark:bg-green-950/20">
+                <div className="mx-auto w-32 h-32 rounded-full bg-green-500 flex items-center justify-center animate-in zoom-in duration-500">
+                  <CheckCircle2 className="w-20 h-20 text-white" data-testid="icon-success" />
+                </div>
+                <div>
+                  <h2 className="text-3xl font-bold text-green-700 dark:text-green-400 mb-4">
+                    Пропуск действителен
+                  </h2>
+                  <div className="space-y-2 text-left bg-white dark:bg-background p-4 rounded-lg">
+                    <div>
+                      <p className="text-sm text-muted-foreground">Гос. номер</p>
+                      <p className="text-2xl font-bold font-mono" data-testid="text-car-number">
+                        {scanResult.carNumber}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-muted-foreground">Автомобиль</p>
+                      <p className="text-lg font-semibold" data-testid="text-car-brand">
+                        {scanResult.carBrand}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-muted-foreground">Владелец</p>
+                      <p className="text-lg" data-testid="text-owner">
+                        {scanResult.fullName}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-muted-foreground">Дата</p>
+                      <p className="text-lg" data-testid="text-date">
+                        {scanResult.passDate}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </Card>
+            ) : (
+              <Card className="p-8 text-center space-y-6 border-red-500 bg-red-50 dark:bg-red-950/20">
+                <div className="mx-auto w-32 h-32 rounded-full bg-red-500 flex items-center justify-center animate-in zoom-in duration-500">
+                  <XCircle className="w-20 h-20 text-white" data-testid="icon-error" />
+                </div>
+                <div>
+                  <h2 className="text-3xl font-bold text-red-700 dark:text-red-400 mb-4">
+                    Пропуск недействителен
+                  </h2>
+                  <p className="text-lg text-red-600 dark:text-red-300" data-testid="text-error-message">
+                    {scanResult.message}
+                  </p>
+                </div>
+              </Card>
+            )}
+            
+            <Button
+              size="lg"
+              className="w-full"
+              onClick={resetScanner}
+              data-testid="button-scan-again"
+            >
+              <RotateCw className="w-5 h-5 mr-2" />
+              Сканировать снова
+            </Button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
