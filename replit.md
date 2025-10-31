@@ -17,7 +17,15 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes (October 31, 2025)
 
-### Latest Update (October 31, 2025 - 05:32)
+### Latest Update (October 31, 2025 - 08:40)
+- **Enhanced Duplicate Detection - COMPLETED**: Improved car number matching to prevent duplicates
+  - Now checks by **first 6 characters** of car number (excluding region code)
+  - Example: `с022кр` and `с022кр116` are now considered duplicates
+  - Prevents same car base number from getting multiple passes on same date
+  - Works across both admin panel and Telegram bot
+  - Error message: "Пропуск для этого автомобиля на указанную дату уже существует"
+
+### Previous Update (October 31, 2025 - 05:32)
 - **Pass Deletion Feature - COMPLETED**: Administrators can now delete passes from database
   - Delete button (trash icon) added to each pass in the table
   - Confirmation dialog before deletion to prevent accidental deletions

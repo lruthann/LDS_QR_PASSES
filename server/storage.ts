@@ -52,7 +52,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createPassRequest(insertPass: InsertPassRequest): Promise<PassRequest> {
-    const result = await db.insert(passRequests).values([insertPass]).returning();
+    const result = await db.insert(passRequests).values(insertPass).returning();
     return result[0];
   }
 
