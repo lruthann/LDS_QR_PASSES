@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import AppSidebar from "@/components/AppSidebar";
 import ThemeToggle from "@/components/ThemeToggle";
 import Dashboard from "@/pages/Dashboard";
-import PassRequests from "@/pages/PassRequests";
+import PassRequests from "@/pages/PassRequestsNew";
 import Users from "@/pages/Users";
 import VerifyPass from "@/pages/VerifyPass";
 import Login from "@/pages/Login";
