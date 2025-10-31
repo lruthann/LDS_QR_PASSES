@@ -38,6 +38,11 @@ export default function QRScanner() {
 
   const startScanning = async () => {
     try {
+      // Check if browser supports camera access
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw new Error("Ваш браузер не поддерживает доступ к камере. Попробуйте использовать Chrome или обновите браузер.");
+      }
+
       const html5QrCode = new Html5Qrcode("qr-reader");
       html5QrCodeRef.current = html5QrCode;
 
@@ -105,13 +110,17 @@ export default function QRScanner() {
       console.error("Error name:", error?.name);
       console.error("Error message:", error?.message);
       console.error("Error stack:", error?.stack);
+      console.error("Full error object:", JSON.stringify(error, null, 2));
       
       // Set diagnostic info for display
+      const errorString = typeof error === 'string' ? error : (error?.toString() || 'Unknown');
       const diagnosticText = `
 Тип ошибки: ${error?.name || 'Unknown'}
-Сообщение: ${error?.message || 'Unknown'}
+Сообщение: ${error?.message || errorString}
+Полная ошибка: ${JSON.stringify(error, Object.getOwnPropertyNames(error))}
 Браузер: ${navigator.userAgent}
 HTTPS: ${window.location.protocol === 'https:' ? 'Да' : 'Нет'}
+MediaDevices доступен: ${navigator.mediaDevices ? 'Да' : 'Нет'}
       `.trim();
       
       setDiagnosticInfo(diagnosticText);
