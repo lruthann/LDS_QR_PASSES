@@ -121,11 +121,11 @@ export default function PassRequests() {
       </div>
 
       <PassRequestTable
-        passes={passes}
+        passes={passes as any}
         onViewDetails={(id) => console.log('View details:', id)}
         onDownload={handleDownload}
         onDelete={(passId: string) => {
-          console.log('DELETE HANDLER CALLED:', passId);
+          console.log('🔥 DELETE HANDLER CALLED:', passId);
           deletePassMutation.mutate(passId);
         }}
       />
