@@ -56,9 +56,16 @@ export default function PassRequestTable({
 
   const handleConfirmDelete = () => {
     console.log('Confirm delete clicked, passToDelete:', passToDelete);
+    console.log('onDelete prop:', onDelete);
+    console.log('onDelete typeof:', typeof onDelete);
     if (passToDelete) {
       console.log('Calling onDelete with id:', passToDelete.id);
-      onDelete?.(passToDelete.id);
+      if (onDelete) {
+        onDelete(passToDelete.id);
+        console.log('onDelete successfully called!');
+      } else {
+        console.error('ERROR: onDelete prop is undefined or null!');
+      }
     } else {
       console.log('No pass to delete!');
     }
