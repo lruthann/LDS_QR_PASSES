@@ -1,0 +1,51 @@
+chunk-WERSD76P.js?v=ba4a5f74:21551 Download the React DevTools for a better development experience: https://reactjs.org/link/react-devtools
+PassRequestTable.tsx:131 BUTTON CLICKED!!!
+PassRequestTable.tsx:51 Delete button clicked for pass: a2739471-0003-405d-8ba2-4111e6393980 с022кр
+PassRequestTable.tsx:54 Dialog should be open now, deleteDialogOpen: true
+PassRequestTable.tsx:58 Confirm delete clicked, passToDelete: {id: 'a2739471-0003-405d-8ba2-4111e6393980', userId: '6222760e-6ffc-49c8-b975-b0d4f78ba943', fullName: 'Япаров Дмитрий', carNumber: 'с022кр', carBrand: 'VOLRCWAGEN POLO', …}
+PassRequestTable.tsx:59 onDelete prop: undefined
+PassRequestTable.tsx:60 onDelete typeof: undefined
+PassRequestTable.tsx:62 Calling onDelete with id: a2739471-0003-405d-8ba2-4111e6393980
+PassRequestTable.tsx:67 ERROR: onDelete prop is undefined or null!
+handleConfirmDelete @ PassRequestTable.tsx:67
+handleEvent @ chunk-NVCEBMYV.js?v=ba4a5f74:103
+callCallback2 @ chunk-WERSD76P.js?v=ba4a5f74:3674
+invokeGuardedCallbackDev @ chunk-WERSD76P.js?v=ba4a5f74:3699
+invokeGuardedCallback @ chunk-WERSD76P.js?v=ba4a5f74:3733
+invokeGuardedCallbackAndCatchFirstError @ chunk-WERSD76P.js?v=ba4a5f74:3736
+executeDispatch @ chunk-WERSD76P.js?v=ba4a5f74:7014
+processDispatchQueueItemsInOrder @ chunk-WERSD76P.js?v=ba4a5f74:7034
+processDispatchQueue @ chunk-WERSD76P.js?v=ba4a5f74:7043
+dispatchEventsForPlugins @ chunk-WERSD76P.js?v=ba4a5f74:7051
+(anonymous) @ chunk-WERSD76P.js?v=ba4a5f74:7174
+batchedUpdates$1 @ chunk-WERSD76P.js?v=ba4a5f74:18913
+batchedUpdates @ chunk-WERSD76P.js?v=ba4a5f74:3579
+dispatchEventForPluginEventSystem @ chunk-WERSD76P.js?v=ba4a5f74:7173
+dispatchEventWithEnableCapturePhaseSelectiveHydrationWithoutDiscreteEventReplay @ chunk-WERSD76P.js?v=ba4a5f74:5478
+dispatchEvent @ chunk-WERSD76P.js?v=ba4a5f74:5472
+dispatchDiscreteEvent @ chunk-WERSD76P.js?v=ba4a5f74:5449
+PassRequestTable.tsx:131 BUTTON CLICKED!!!
+PassRequestTable.tsx:51 Delete button clicked for pass: a2739471-0003-405d-8ba2-4111e6393980 с022кр
+PassRequestTable.tsx:54 Dialog should be open now, deleteDialogOpen: true
+PassRequestTable.tsx:58 Confirm delete clicked, passToDelete: {id: 'a2739471-0003-405d-8ba2-4111e6393980', userId: '6222760e-6ffc-49c8-b975-b0d4f78ba943', fullName: 'Япаров Дмитрий', carNumber: 'с022кр', carBrand: 'VOLRCWAGEN POLO', …}
+PassRequestTable.tsx:59 onDelete prop: undefined
+PassRequestTable.tsx:60 onDelete typeof: undefined
+PassRequestTable.tsx:62 Calling onDelete with id: a2739471-0003-405d-8ba2-4111e6393980
+PassRequestTable.tsx:67 ERROR: onDelete prop is undefined or null!
+handleConfirmDelete @ PassRequestTable.tsx:67
+handleEvent @ chunk-NVCEBMYV.js?v=ba4a5f74:103
+callCallback2 @ chunk-WERSD76P.js?v=ba4a5f74:3674
+invokeGuardedCallbackDev @ chunk-WERSD76P.js?v=ba4a5f74:3699
+invokeGuardedCallback @ chunk-WERSD76P.js?v=ba4a5f74:3733
+invokeGuardedCallbackAndCatchFirstError @ chunk-WERSD76P.js?v=ba4a5f74:3736
+executeDispatch @ chunk-WERSD76P.js?v=ba4a5f74:7014
+processDispatchQueueItemsInOrder @ chunk-WERSD76P.js?v=ba4a5f74:7034
+processDispatchQueue @ chunk-WERSD76P.js?v=ba4a5f74:7043
+dispatchEventsForPlugins @ chunk-WERSD76P.js?v=ba4a5f74:7051
+(anonymous) @ chunk-WERSD76P.js?v=ba4a5f74:7174
+batchedUpdates$1 @ chunk-WERSD76P.js?v=ba4a5f74:18913
+batchedUpdates @ chunk-WERSD76P.js?v=ba4a5f74:3579
+dispatchEventForPluginEventSystem @ chunk-WERSD76P.js?v=ba4a5f74:7173
+dispatchEventWithEnableCapturePhaseSelectiveHydrationWithoutDiscreteEventReplay @ chunk-WERSD76P.js?v=ba4a5f74:5478
+dispatchEvent @ chunk-WERSD76P.js?v=ba4a5f74:5472
+dispatchDiscreteEvent @ chunk-WERSD76P.js?v=ba4a5f74:5449

@@ -44,6 +44,14 @@ export default function PassRequestTable({
   onDownload,
   onDelete,
 }: PassRequestTableProps) {
+  console.log('🚀 PassRequestTable RENDERED with props:', {
+    passesCount: passes.length,
+    onViewDetails: typeof onViewDetails,
+    onDownload: typeof onDownload,
+    onDelete: typeof onDelete,
+    onDeleteExists: !!onDelete
+  });
+
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [passToDelete, setPassToDelete] = useState<PassRequest | null>(null);
 
