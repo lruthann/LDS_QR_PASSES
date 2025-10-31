@@ -188,11 +188,11 @@ export class TelegramBotService {
       }
 
       // Check for duplicate pass request (same car on same date)
-      const duplicatePass = await storage.getDuplicatePassRequest(user.id, carNumber, passDate);
+      const duplicatePass = await storage.getDuplicatePassRequest(carNumber, passDate);
       if (duplicatePass) {
         await this.bot.sendMessage(
           chatId,
-          "❌ Вы уже направляли запрос на пропуск для этого автомобиля на указанную дату. Поменяйте данные для пропуска."
+          "❌ Пропуск для этого автомобиля на указанную дату уже существует. Один автомобиль не может получить два пропуска на одну дату."
         );
         return;
       }

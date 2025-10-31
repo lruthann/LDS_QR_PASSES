@@ -124,16 +124,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const validatedData = insertPassRequestSchema.parse(req.body);
       
-      // Check for duplicate pass request (same car on same date)
+      // Check for duplicate pass request (same car on same date, regardless of user)
       const duplicatePass = await storage.getDuplicatePassRequest(
-        validatedData.userId,
         validatedData.carNumber,
         validatedData.passDate
       );
       
       if (duplicatePass) {
         return res.status(400).json({ 
-          error: "Вы уже направляли запрос на пропуск для этого автомобиля на указанную дату" 
+          error: "Пропуск для этого автомобиля на указанную дату уже существует" 
         });
       }
       

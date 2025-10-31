@@ -17,7 +17,16 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes (October 31, 2025)
 
-### Latest Update (October 31, 2025 - 03:20)
+### Latest Update (October 31, 2025 - 03:40)
+- **Fixed Duplicate Pass Detection**: Enhanced validation to prevent duplicate passes system-wide
+  - Previous logic: checked duplicates only for same user + same car + same date
+  - New logic: checks duplicates for same car + same date (regardless of user)
+  - Prevents creating multiple passes for the same vehicle on the same date
+  - Works across both admin panel and Telegram bot
+  - Error message: "Пропуск для этого автомобиля на указанную дату уже существует"
+  - Business rule: One vehicle can only have one pass per date, even if requested by different users
+
+### Previous Update (October 31, 2025 - 03:20)
 - **PDF Filename Format**: Implemented structured filename format for PDF passes
   - Format: `propusk_[lodge#]_[pass#]_[date].pdf`
   - Example: `propusk_01_01_311025.pdf` (lodge 01, 1st pass, October 31, 2025)
