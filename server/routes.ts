@@ -318,11 +318,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: "Пропуск не найден" });
       }
 
+      // Get user data for lodge number
+      const user = await storage.getUser(pass.userId);
+      if (!user) {
+        return res.status(404).json({ error: "Пользователь не найден" });
+      }
+
+      // Get all passes for this user on this date to determine pass number
+      const userPassesOnDate = await storage.getPassesByUserAndDate(pass.userId, pass.passDate);
+      const passNumber = userPassesOnDate.findIndex(p => p.id === pass.id) + 1;
+
+      // Format date as DDMMYY
+      const [year, month, day] = pass.passDate.split('-');
+      const formattedDate = `${day}${month}${year.slice(2)}`;
+
+      // Format filename: propusk_[lodge]_[passNum]_[date]
+      const lodgeNum = user.vipLodgeNumber.toString().padStart(2, '0');
+      const passNum = passNumber.toString().padStart(2, '0');
+      const filename = `propusk_${lodgeNum}_${passNum}_${formattedDate}.pdf`;
+
       const { pdfService } = await import("./pdf-service");
       const pdfBuffer = await pdfService.generatePassPDF(pass);
 
       res.setHeader('Content-Type', 'application/pdf');
-      res.setHeader('Content-Disposition', 'attachment; filename=propusk.pdf');
+      res.setHeader('Content-Disposition', `attachment; filename=${filename}`);
       res.send(pdfBuffer);
     } catch (error) {
       console.error("Error generating PDF:", error);

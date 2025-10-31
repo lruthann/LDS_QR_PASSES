@@ -15,9 +15,19 @@ This is a fully functional automated vehicle pass management system designed for
 
 Preferred communication style: Simple, everyday language.
 
-## Recent Changes (October 29, 2025)
+## Recent Changes (October 31, 2025)
 
-### Latest Update (October 29, 2025 - 15:20)
+### Latest Update (October 31, 2025 - 03:20)
+- **PDF Filename Format**: Implemented structured filename format for PDF passes
+  - Format: `propusk_[lodge#]_[pass#]_[date].pdf`
+  - Example: `propusk_01_01_311025.pdf` (lodge 01, 1st pass, October 31, 2025)
+  - Lodge number: padded to 2 digits from user's vipLodgeNumber
+  - Pass number: sequential number (01 or 02) for passes on the same date
+  - Date format: DDMMYY (31/10/25 → 311025)
+  - Applied to both web admin panel and Telegram bot
+  - Fixed issue with Cyrillic characters in HTTP headers causing PDF download failures
+
+### Previous Update (October 29, 2025 - 15:20)
 - **Complete Russian Localization**: All UI text and messages now in Russian
   - Pass creation form fully translated: ФИО владельца, Гос. номер, Марка автомобиля, Телефон владельца, Дата пропуска
   - All Zod validation messages in Russian: "ФИО должно содержать минимум 2 символа", "Гос. номер обязателен", etc.
