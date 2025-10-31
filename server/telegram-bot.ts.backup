@@ -1,0 +1,362 @@
+import TelegramBot from "node-telegram-bot-api";
+import { storage } from "./storage";
+import { qrService } from "./qr-service";
+
+// Conversation state types
+type ConversationStep = 
+  | 'REGISTER_FULLNAME' | 'REGISTER_LODGE' | 'REGISTER_PHONE'
+  | 'REQUEST_CARNUMBER' | 'REQUEST_CARBRAND' | 'REQUEST_DATE';
+
+interface ConversationState {
+  step: ConversationStep;
+  data: {
+    fullName?: string;
+    vipLodgeNumber?: string;
+    phoneNumber?: string;
+    carNumber?: string;
+    carBrand?: string;
+    passDate?: string;
+  };
+}
+
+export class TelegramBotService {
+  private bot: TelegramBot | null = null;
+  private token: string = "";
+  private conversations: Map<number, ConversationState> = new Map();
+
+  initialize(token: string) {
+    if (!token) {
+      console.warn("Telegram bot token not provided, bot will not be initialized");
+      return;
+    }
+
+    try {
+      this.token = token;
+      console.log("Initializing Telegram bot with token:", token.substring(0, 10) + "...");
+      
+      // Use webhook instead of polling for Replit
+      this.bot = new TelegramBot(token);
+
+      console.log("Telegram bot initialized successfully (webhook mode)");
+    } catch (error) {
+      console.error("Failed to initialize Telegram bot:", error);
+    }
+  }
+
+  async setupWebhook(domain: string) {
+    if (!this.bot || !this.token) {
+      console.warn("Bot not initialized, cannot setup webhook");
+      return;
+    }
+
+    try {
+      // First check if bot is working
+      const me = await this.bot.getMe();
+      console.log("Bot info:", JSON.stringify(me, null, 2));
+      
+      const webhookUrl = `https://${domain}/api/telegram/webhook`;
+      
+      // Delete existing webhook first
+      await this.bot.deleteWebHook();
+      
+      // Set new webhook
+      await this.bot.setWebHook(webhookUrl);
+      console.log(`Telegram webhook set to: ${webhookUrl}`);
+      
+      // Verify webhook info
+      const info = await this.bot.getWebHookInfo();
+      console.log("Webhook info:", JSON.stringify(info, null, 2));
+      
+      if (info.last_error_message) {
+        console.error("❌ Webhook error:", info.last_error_message);
+      }
+    } catch (error) {
+      console.error("Failed to setup webhook:", error);
+    }
+  }
+
+  async handleWebhookUpdate(update: any) {
+    if (!this.bot) return;
+
+    try {
+      const message = update.message;
+      if (!message) return;
+
+      console.log(`Telegram message from ${message.from?.username || message.from?.id}: ${message.text}`);
+
+      const text = message.text || "";
+      const chatId = message.chat.id;
+
+      // Check if user is in conversation
+      const conversation = this.conversations.get(chatId);
+      
+      // Handle commands
+      if (text.startsWith('/start')) {
+        this.conversations.delete(chatId);
+        await this.handleStart(message);
+      } else if (text.startsWith('/help')) {
+        this.conversations.delete(chatId);
+        await this.handleHelp(message);
+      } else if (text.startsWith('/cancel')) {
+        this.conversations.delete(chatId);
+        await this.bot.sendMessage(chatId, "❌ Операция отменена.");
+      } else if (text.startsWith('/register')) {
+        await this.handleRegisterStart(message);
+      } else if (text.startsWith('/request')) {
+        await this.handleRequestStart(message);
+      } else if (text.startsWith('/mypasses')) {
+        this.conversations.delete(chatId);
+        await this.handleMyPasses(message);
+      } else if (conversation) {
+        // Handle conversation steps
+        await this.handleConversationStep(message, conversation);
+      } else {
+        // Unknown message
+        await this.bot.sendMessage(
+          chatId,
+          "Используйте команды:\n/register - Регистрация\n/request - Запрос пропуска\n/mypasses - Мои пропуска\n/help - Справка"
+        );
+      }
+    } catch (error) {
+      console.error("Error handling webhook update:", error);
+    }
+  }
+
+  private async handleStart(msg: TelegramBot.Message) {
+    if (!this.bot) return;
+
+    const chatId = msg.chat.id;
+    await this.bot.sendMessage(
+      chatId,
+      `Добро пожаловать в систему управления пропусками!\n\n` +
+      `Доступные команды:\n` +
+      `/register - Регистрация нового пользователя\n` +
+      `/request - Запросить пропуск на автомобиль\n` +
+      `/mypasses - Просмотреть мои пропуска\n` +
+      `/help - Показать справку`
+    );
+  }
+
+  private async handleHelp(msg: TelegramBot.Message) {
+    if (!this.bot) return;
+
+    const chatId = msg.chat.id;
+    await this.bot.sendMessage(
+      chatId,
+      `📋 *Система управления пропусками*\n\n` +
+      `*Команды:*\n` +
+      `/register - Регистрация в системе\n` +
+      `Бот попросит вас ввести ФИО, номер VIP-ложи и телефон\n\n` +
+      `/request - Запросить пропуск на автомобиль\n` +
+      `Бот пошагово спросит: гос. номер → марку авто → дату\n` +
+      `ФИО и телефон берутся из вашей регистрации\n\n` +
+      `/mypasses - Просмотреть ваши пропуска\n\n` +
+      `/cancel - Отменить текущую операцию\n\n` +
+      `*Ограничения:*\n` +
+      `• Максимум 2 пропуска на одну дату\n` +
+      `• Один автомобиль = один пропуск на дату`,
+      { parse_mode: 'Markdown' }
+    );
+  }
+
+  private async handleRegister(msg: TelegramBot.Message) {
+    if (!this.bot) return;
+
+    const chatId = msg.chat.id;
+    const text = msg.text || "";
+    const parts = text.replace("/register", "").trim().split(",").map(p => p.trim());
+
+    if (parts.length < 2) {
+      await this.bot.sendMessage(
+        chatId,
+        `Неверный формат. Используйте:\n/register ФИО, VIP-XX`
+      );
+      return;
+    }
+
+    const [fullName, vipLodgeNumber] = parts;
+    const telegramId = `@${msg.from?.username || msg.from?.id}`;
+
+    try {
+      const existing = await storage.getUserByTelegramId(telegramId);
+      if (existing) {
+        await this.bot.sendMessage(chatId, "Вы уже зарегистрированы!");
+        return;
+      }
+
+      const user = await storage.createUser({
+        fullName,
+        telegramId,
+        vipLodgeNumber,
+        role: "user",
+      });
+
+      await this.bot.sendMessage(
+        chatId,
+        `✅ Регистрация успешна!\n\nИмя: ${user.fullName}\nVIP-ложа: ${user.vipLodgeNumber}\n\nТеперь вы можете запросить пропуск с помощью /request`
+      );
+    } catch (error) {
+      console.error("Registration error:", error);
+      await this.bot.sendMessage(chatId, "❌ Ошибка регистрации. Пожалуйста, попробуйте снова.");
+    }
+  }
+
+  private async handleRequestPass(msg: TelegramBot.Message) {
+    if (!this.bot) return;
+
+    const chatId = msg.chat.id;
+    const text = msg.text || "";
+    const parts = text.replace("/request", "").trim().split(",").map(p => p.trim());
+
+    if (parts.length < 5) {
+      await this.bot.sendMessage(
+        chatId,
+        `Неверный формат. Используйте:\n/request ФИО, Гос. номер, Марка авто, Телефон, ГГГГ-ММ-ДД\n\nПример:\n/request Иван Петров, А123БВ, Toyota Camry, +7 999 123-45-67, 2025-10-25`
+      );
+      return;
+    }
+
+    const [fullName, carNumber, carBrand, ownerPhone, passDate] = parts;
+    const telegramId = `@${msg.from?.username || msg.from?.id}`;
+
+    try {
+      const user = await storage.getUserByTelegramId(telegramId);
+      if (!user) {
+        await this.bot.sendMessage(
+          chatId,
+          "❌ Сначала необходимо зарегистрироваться. Используйте /register"
+        );
+        return;
+      }
+
+      // Validate car number format (must contain at least one digit)
+      const hasDigit = /\d/.test(carNumber);
+      if (!hasDigit) {
+        await this.bot.sendMessage(
+          chatId,
+          "❌ Неверный формат гос. номера. Номер автомобиля должен содержать цифры.\n\nПроверьте порядок полей:\n/request ФИО, Гос. номер, Марка авто, Телефон, ГГГГ-ММ-ДД"
+        );
+        return;
+      }
+
+      // Validate car brand format (should not be just numbers or license plate pattern)
+      const brandHasTooManyDigits = (carBrand.match(/\d/g) || []).length > 2;
+      if (brandHasTooManyDigits) {
+        await this.bot.sendMessage(
+          chatId,
+          "❌ Неверный формат марки автомобиля. Похоже, вы указали гос. номер вместо марки.\n\nПроверьте порядок полей:\n/request ФИО, Гос. номер, Марка авто, Телефон, ГГГГ-ММ-ДД"
+        );
+        return;
+      }
+
+      // Check for duplicate pass request (same car on same date)
+      const duplicatePass = await storage.getDuplicatePassRequest(carNumber, passDate);
+      if (duplicatePass) {
+        await this.bot.sendMessage(
+          chatId,
+          "❌ Пропуск для этого автомобиля на указанную дату уже существует. Один автомобиль не может получить два пропуска на одну дату."
+        );
+        return;
+      }
+
+      // Check for 2 passes per date limit
+      const passCount = await storage.getPassCountByUserAndDate(user.id, passDate);
+      if (passCount >= 2) {
+        await this.bot.sendMessage(
+          chatId,
+          "❌ Вы уже запросили 2 пропуска на эту дату. Достигнут максимальный лимит."
+        );
+        return;
+      }
+
+      const qrData = await qrService.generateQRCode(user.id);
+      
+      const pass = await storage.createPassRequest({
+        userId: user.id,
+        fullName,
+        carNumber,
+        carBrand,
+        ownerPhone,
+        passDate,
+        qrCode: qrData.code,
+        status: "approved",
+      } as any);
+
+      // Get all passes for this user on this date to determine pass number
+      const userPassesOnDate = await storage.getPassesByUserAndDate(user.id, passDate);
+      const passNumber = userPassesOnDate.findIndex(p => p.id === pass.id) + 1;
+
+      // Format date as DDMMYY
+      const [year, month, day] = passDate.split('-');
+      const formattedDate = `${day}${month}${year.slice(2)}`;
+
+      // Format filename: propusk_[lodge]_[passNum]_[date]
+      const lodgeNum = user.vipLodgeNumber.toString().padStart(2, '0');
+      const passNum = passNumber.toString().padStart(2, '0');
+      const filename = `propusk_${lodgeNum}_${passNum}_${formattedDate}.pdf`;
+
+      const { pdfService } = await import("./pdf-service");
+      const pdfBuffer = await pdfService.generatePassPDF(pass);
+
+      await this.bot.sendMessage(
+        chatId,
+        `✅ Пропуск одобрен!\n\nГос. номер: ${carNumber}\nАвтомобиль: ${carBrand}\nДата: ${passDate}\n\nВаш пропуск с QR-кодом во вложении ниже.`
+      );
+
+      await this.bot.sendDocument(chatId, pdfBuffer, {}, {
+        filename: filename,
+        contentType: 'application/pdf',
+      });
+
+    } catch (error) {
+      console.error("Pass request error:", error);
+      await this.bot.sendMessage(chatId, "❌ Не удалось создать пропуск. Пожалуйста, попробуйте снова.");
+    }
+  }
+
+  private async handleMyPasses(msg: TelegramBot.Message) {
+    if (!this.bot) return;
+
+    const chatId = msg.chat.id;
+    const telegramId = `@${msg.from?.username || msg.from?.id}`;
+
+    try {
+      const user = await storage.getUserByTelegramId(telegramId);
+      if (!user) {
+        await this.bot.sendMessage(
+          chatId,
+          "❌ Сначала необходимо зарегистрироваться. Используйте /register"
+        );
+        return;
+      }
+
+      const passes = await storage.getPassRequestsByUserId(user.id);
+
+      if (passes.length === 0) {
+        await this.bot.sendMessage(chatId, "У вас пока нет пропусков. Используйте /request для создания пропуска.");
+        return;
+      }
+
+      const statusMap: Record<string, string> = {
+        'pending': 'ожидает',
+        'approved': 'одобрен',
+        'rejected': 'отклонён',
+        'used': 'использован'
+      };
+
+      const passList = passes.map((p, i) => 
+        `${i + 1}. ${p.carNumber} - ${p.carBrand}\n   Дата: ${p.passDate}\n   Статус: ${statusMap[p.status] || p.status}`
+      ).join('\n\n');
+
+      await this.bot.sendMessage(
+        chatId,
+        `Ваши пропуска:\n\n${passList}`
+      );
+    } catch (error) {
+      console.error("My passes error:", error);
+      await this.bot.sendMessage(chatId, "❌ Не удалось получить пропуска. Пожалуйста, попробуйте снова.");
+    }
+  }
+}
+
+export const telegramBotService = new TelegramBotService();
