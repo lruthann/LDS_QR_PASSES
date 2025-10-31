@@ -6,6 +6,11 @@ import { telegramBotService } from "./telegram-bot";
 
 const app = express();
 
+// Trust proxy for proper HTTPS detection in production
+if (process.env.NODE_ENV === "production") {
+  app.set('trust proxy', 1);
+}
+
 declare module "express-session" {
   interface SessionData {
     isAdmin: boolean;
@@ -20,6 +25,7 @@ app.use(
     cookie: {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
       maxAge: 24 * 60 * 60 * 1000, // 24 hours
     },
   })
