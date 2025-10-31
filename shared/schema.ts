@@ -37,12 +37,27 @@ export const insertUserSchema = createInsertSchema(users).omit({
   createdAt: true,
 });
 
-export const insertPassRequestSchema = createInsertSchema(passRequests).omit({
-  id: true,
-  createdAt: true,
-  qrCode: true,
-  status: true,
-});
+export const insertPassRequestSchema = createInsertSchema(passRequests)
+  .omit({
+    id: true,
+    createdAt: true,
+    qrCode: true,
+    status: true,
+  })
+  .refine(
+    (data) => /\d/.test(data.carNumber),
+    {
+      message: "Гос. номер должен содержать хотя бы одну цифру",
+      path: ["carNumber"],
+    }
+  )
+  .refine(
+    (data) => (data.carBrand.match(/\d/g) || []).length <= 2,
+    {
+      message: "Марка автомобиля не может содержать номер. Проверьте порядок полей",
+      path: ["carBrand"],
+    }
+  );
 
 export const insertUsedPassSchema = createInsertSchema(usedPasses).omit({
   id: true,

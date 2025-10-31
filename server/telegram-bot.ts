@@ -187,6 +187,26 @@ export class TelegramBotService {
         return;
       }
 
+      // Validate car number format (must contain at least one digit)
+      const hasDigit = /\d/.test(carNumber);
+      if (!hasDigit) {
+        await this.bot.sendMessage(
+          chatId,
+          "❌ Неверный формат гос. номера. Номер автомобиля должен содержать цифры.\n\nПроверьте порядок полей:\n/request ФИО, Гос. номер, Марка авто, Телефон, ГГГГ-ММ-ДД"
+        );
+        return;
+      }
+
+      // Validate car brand format (should not be just numbers or license plate pattern)
+      const brandHasTooManyDigits = (carBrand.match(/\d/g) || []).length > 2;
+      if (brandHasTooManyDigits) {
+        await this.bot.sendMessage(
+          chatId,
+          "❌ Неверный формат марки автомобиля. Похоже, вы указали гос. номер вместо марки.\n\nПроверьте порядок полей:\n/request ФИО, Гос. номер, Марка авто, Телефон, ГГГГ-ММ-ДД"
+        );
+        return;
+      }
+
       // Check for duplicate pass request (same car on same date)
       const duplicatePass = await storage.getDuplicatePassRequest(carNumber, passDate);
       if (duplicatePass) {
