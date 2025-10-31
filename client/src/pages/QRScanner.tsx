@@ -4,7 +4,6 @@ import { Html5Qrcode } from "html5-qrcode";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest } from "@/lib/queryClient";
 import { CheckCircle2, XCircle, Camera, LogOut, RotateCw } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 
