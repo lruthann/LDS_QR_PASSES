@@ -322,7 +322,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const pdfBuffer = await pdfService.generatePassPDF(pass);
 
       res.setHeader('Content-Type', 'application/pdf');
-      res.setHeader('Content-Disposition', `attachment; filename=propusk-${pass.carNumber}.pdf`);
+      res.setHeader('Content-Disposition', 'attachment; filename=propusk.pdf');
       res.send(pdfBuffer);
     } catch (error) {
       console.error("Error generating PDF:", error);

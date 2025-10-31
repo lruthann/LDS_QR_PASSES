@@ -229,7 +229,7 @@ export class TelegramBotService {
       );
 
       await this.bot.sendDocument(chatId, pdfBuffer, {}, {
-        filename: `propusk-${carNumber}.pdf`,
+        filename: 'propusk.pdf',
         contentType: 'application/pdf',
       });
 
