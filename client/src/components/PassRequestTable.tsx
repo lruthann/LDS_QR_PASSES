@@ -120,7 +120,10 @@ export default function PassRequestTable({
                     <Button
                       size="icon"
                       variant="ghost"
-                      onClick={() => handleDeleteClick(pass)}
+                      onClick={() => {
+                        console.log('BUTTON CLICKED!!!');
+                        handleDeleteClick(pass);
+                      }}
                       data-testid={`button-delete-${pass.id}`}
                     >
                       <Trash2 className="w-4 h-4 text-destructive" />
