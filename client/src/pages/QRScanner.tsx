@@ -82,7 +82,15 @@ export default function QRScanner() {
         
         setIsProcessing(true);
         
-        console.log("QR code scanned:", decodedText);
+        console.log("=== QR CODE SCANNED ===");
+        console.log("Decoded text:", decodedText);
+        console.log("Length:", decodedText.length);
+        
+        // Show toast to user
+        toast({
+          title: "QR-код распознан",
+          description: `Код: ${decodedText.substring(0, 20)}...`,
+        });
         
         // Validate that it looks like a UUID (basic check)
         // UUID format: xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
@@ -90,9 +98,16 @@ export default function QRScanner() {
         
         if (!uuidPattern.test(decodedText)) {
           console.log("Not a valid pass UUID, ignoring:", decodedText);
+          toast({
+            title: "Неверный формат",
+            description: "Это не QR-код пропуска. Ожидается UUID.",
+            variant: "destructive",
+          });
           setIsProcessing(false);
           return;
         }
+
+        console.log("Valid UUID detected, processing...");
 
         // Stop the camera only after validating it's a proper QR code
         await html5QrCode.stop();
@@ -103,7 +118,10 @@ export default function QRScanner() {
       };
 
       const onScanFailure = (errorMessage: string) => {
-        // Ignore scanning errors (camera noise)
+        // Log failures for debugging but don't show to user (too noisy)
+        if (errorMessage && !errorMessage.includes("NotFoundException")) {
+          console.debug("Scan failure:", errorMessage);
+        }
       };
 
       // Try method 1: Use facingMode (simpler and more compatible)
