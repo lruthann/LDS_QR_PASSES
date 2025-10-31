@@ -104,7 +104,7 @@ export default function PassRequests() {
     <div className="space-y-6">
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-3xl font-bold" data-testid="text-page-title">Пропуска</h1>
+          <h1 className="text-3xl font-bold" data-testid="text-page-title">Пропуска [v2]</h1>
           <p className="text-muted-foreground mt-1">Управление всеми пропусками</p>
         </div>
         <div className="flex gap-2">
