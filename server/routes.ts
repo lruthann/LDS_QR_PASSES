@@ -374,6 +374,67 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Controller authentication
+  const requireController = (req: Request, res: Response, next: NextFunction) => {
+    if (req.session?.controllerId) {
+      return next();
+    }
+    return res.status(401).json({ error: "Необходима авторизация контролера" });
+  };
+
+  app.post("/api/controller/login", async (req, res) => {
+    try {
+      const { username, password } = req.body;
+      
+      if (!username || !password) {
+        return res.status(400).json({ error: "Введите имя пользователя и пароль" });
+      }
+
+      const controller = await storage.getControllerByUsername(username);
+      
+      if (!controller || controller.password !== password) {
+        return res.status(401).json({ error: "Неверное имя пользователя или пароль" });
+      }
+
+      req.session.controllerId = controller.id;
+      req.session.controllerName = controller.fullName;
+      
+      return res.json({ 
+        success: true,
+        controller: {
+          id: controller.id,
+          username: controller.username,
+          fullName: controller.fullName
+        }
+      });
+    } catch (error) {
+      console.error("Controller login error:", error);
+      return res.status(500).json({ error: "Ошибка входа" });
+    }
+  });
+
+  app.post("/api/controller/logout", async (req, res) => {
+    req.session.destroy((err) => {
+      if (err) {
+        return res.status(500).json({ error: "Ошибка выхода" });
+      }
+      res.json({ success: true });
+    });
+  });
+
+  app.get("/api/controller/status", async (req, res) => {
+    if (req.session?.controllerId) {
+      return res.json({ 
+        isAuthenticated: true,
+        controller: {
+          id: req.session.controllerId,
+          fullName: req.session.controllerName
+        }
+      });
+    }
+    res.json({ isAuthenticated: false });
+  });
+
   const httpServer = createServer(app);
 
   return httpServer;
