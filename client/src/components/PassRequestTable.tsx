@@ -63,20 +63,33 @@ export default function PassRequestTable({
     console.log('Dialog should be open now, deleteDialogOpen:', true);
   };
 
-  const handleConfirmDelete = () => {
-    console.log('✅ Confirm delete clicked, passToDelete:', passToDelete);
-    if (passToDelete) {
-      console.log('✅ Calling deletePassMutation.mutate with id:', passToDelete.id);
-      if (deletePassMutation) {
-        deletePassMutation.mutate(passToDelete.id);
-        console.log('✅ deletePassMutation.mutate called successfully!');
-      } else if (onDelete) {
-        onDelete(passToDelete.id);
-        console.log('✅ onDelete called successfully!');
-      } else {
-        console.error('❌ ERROR: Both deletePassMutation and onDelete are undefined!');
-      }
+  const handleConfirmDelete = async () => {
+    console.log('✅ DELETE: Starting deletion process');
+    if (!passToDelete) {
+      console.log('❌ No pass to delete');
+      return;
     }
+
+    try {
+      console.log('✅ DELETE: Sending DELETE request to API for pass ID:', passToDelete.id);
+      const response = await fetch(`/api/passes/${passToDelete.id}`, {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      console.log('✅ DELETE: Pass deleted successfully from database');
+      
+      // Reload the page to refresh data
+      window.location.reload();
+    } catch (error) {
+      console.error('❌ DELETE ERROR:', error);
+      alert('Ошибка удаления пропуска: ' + (error as Error).message);
+    }
+
     setDeleteDialogOpen(false);
     setPassToDelete(null);
   };
