@@ -8,6 +8,7 @@ export const users = pgTable("users", {
   fullName: text("full_name").notNull(),
   telegramId: text("telegram_id").notNull().unique(),
   vipLodgeNumber: text("vip_lodge_number").notNull(),
+  phoneNumber: text("phone_number").notNull().default(""),
   role: text("role").notNull().default("user"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
