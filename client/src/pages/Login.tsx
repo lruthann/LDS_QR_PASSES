@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { Lock } from "lucide-react";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 
 export default function Login() {
   const [, setLocation] = useLocation();
@@ -20,6 +20,9 @@ export default function Login() {
 
     try {
       await apiRequest("POST", "/api/auth/login", { password });
+      
+      // Invalidate auth status cache to trigger re-fetch
+      await queryClient.invalidateQueries({ queryKey: ["/api/auth/status"] });
       
       toast({
         title: "Успешный вход",
