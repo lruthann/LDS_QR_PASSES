@@ -402,21 +402,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Введите имя пользователя и пароль" });
       }
 
-      const controller = await storage.getControllerByUsername(username);
+      const user = await storage.getUserByUsername(username);
       
-      if (!controller || controller.password !== password) {
+      if (!user || user.password !== password) {
         return res.status(401).json({ error: "Неверное имя пользователя или пароль" });
       }
 
-      req.session.controllerId = controller.id;
-      req.session.controllerName = controller.fullName;
+      // Check if user is controller or admin
+      if (user.role !== 'controller' && user.role !== 'admin') {
+        return res.status(403).json({ error: "Доступ запрещен. Необходима роль контролера или администратора" });
+      }
+
+      req.session.controllerId = user.id;
+      req.session.controllerName = user.fullName;
       
       return res.json({ 
         success: true,
         controller: {
-          id: controller.id,
-          username: controller.username,
-          fullName: controller.fullName
+          id: user.id,
+          username: user.username,
+          fullName: user.fullName,
+          role: user.role
         }
       });
     } catch (error) {

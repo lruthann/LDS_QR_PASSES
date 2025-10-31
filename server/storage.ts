@@ -1,5 +1,5 @@
-import { type User, type InsertUser, type PassRequest, type InsertPassRequest, type UsedPass, type InsertUsedPass, type Controller, type InsertController } from "@shared/schema";
-import { users, passRequests, usedPasses, controllers } from "@shared/schema";
+import { type User, type InsertUser, type PassRequest, type InsertPassRequest, type UsedPass, type InsertUsedPass } from "@shared/schema";
+import { users, passRequests, usedPasses } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, sql } from "drizzle-orm";
 import { randomUUID } from "crypto";
@@ -7,6 +7,7 @@ import { randomUUID } from "crypto";
 export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
   getUserByTelegramId(telegramId: string): Promise<User | undefined>;
+  getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
   getAllUsers(): Promise<User[]>;
   deleteUser(id: string): Promise<void>;
@@ -25,11 +26,6 @@ export interface IStorage {
   markPassAsUsed(passId: string, verifiedBy?: string): Promise<UsedPass>;
   isPassUsed(passId: string): Promise<boolean>;
   getAllUsedPasses(): Promise<UsedPass[]>;
-  
-  createController(controller: InsertController): Promise<Controller>;
-  getControllerByUsername(username: string): Promise<Controller | undefined>;
-  getAllControllers(): Promise<Controller[]>;
-  deleteController(id: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -40,6 +36,11 @@ export class DatabaseStorage implements IStorage {
 
   async getUserByTelegramId(telegramId: string): Promise<User | undefined> {
     const result = await db.select().from(users).where(eq(users.telegramId, telegramId)).limit(1);
+    return result[0];
+  }
+
+  async getUserByUsername(username: string): Promise<User | undefined> {
+    const result = await db.select().from(users).where(eq(users.username, username)).limit(1);
     return result[0];
   }
 
@@ -134,24 +135,6 @@ export class DatabaseStorage implements IStorage {
 
   async getAllUsedPasses(): Promise<UsedPass[]> {
     return await db.select().from(usedPasses);
-  }
-
-  async createController(insertController: InsertController): Promise<Controller> {
-    const result = await db.insert(controllers).values(insertController).returning();
-    return result[0];
-  }
-
-  async getControllerByUsername(username: string): Promise<Controller | undefined> {
-    const result = await db.select().from(controllers).where(eq(controllers.username, username)).limit(1);
-    return result[0];
-  }
-
-  async getAllControllers(): Promise<Controller[]> {
-    return await db.select().from(controllers);
-  }
-
-  async deleteController(id: string): Promise<void> {
-    await db.delete(controllers).where(eq(controllers.id, id));
   }
 }
 

@@ -6,10 +6,12 @@ import { z } from "zod";
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   fullName: text("full_name").notNull(),
-  telegramId: text("telegram_id").notNull().unique(),
-  vipLodgeNumber: text("vip_lodge_number").notNull(),
-  phoneNumber: text("phone_number").notNull().default(""),
-  role: text("role").notNull().default("user"),
+  telegramId: text("telegram_id").unique(),
+  vipLodgeNumber: text("vip_lodge_number"),
+  phoneNumber: text("phone_number").default(""),
+  username: text("username").unique(),
+  password: text("password"),
+  role: text("role").notNull().default("user"), // "user", "controller", "admin"
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
@@ -31,14 +33,6 @@ export const usedPasses = pgTable("used_passes", {
   passId: varchar("pass_id").notNull().references(() => passRequests.id),
   usedAt: timestamp("used_at").notNull().defaultNow(),
   verifiedBy: text("verified_by"),
-});
-
-export const controllers = pgTable("controllers", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  username: text("username").notNull().unique(),
-  password: text("password").notNull(),
-  fullName: text("full_name").notNull(),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
 export const insertUserSchema = createInsertSchema(users).omit({
@@ -73,16 +67,9 @@ export const insertUsedPassSchema = createInsertSchema(usedPasses).omit({
   usedAt: true,
 });
 
-export const insertControllerSchema = createInsertSchema(controllers).omit({
-  id: true,
-  createdAt: true,
-});
-
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 export type InsertPassRequest = z.infer<typeof insertPassRequestSchema>;
 export type PassRequest = typeof passRequests.$inferSelect;
 export type InsertUsedPass = z.infer<typeof insertUsedPassSchema>;
 export type UsedPass = typeof usedPasses.$inferSelect;
-export type InsertController = z.infer<typeof insertControllerSchema>;
-export type Controller = typeof controllers.$inferSelect;
