@@ -37,6 +37,20 @@ export default function QRScanner() {
 
   const startScanning = async () => {
     try {
+      // First, request camera permission explicitly
+      try {
+        await navigator.mediaDevices.getUserMedia({ 
+          video: { facingMode: "environment" } 
+        });
+      } catch (permissionError) {
+        toast({
+          title: "Необходимо разрешение",
+          description: "Для сканирования QR-кодов необходимо разрешить доступ к камере в настройках браузера.",
+          variant: "destructive",
+        });
+        return;
+      }
+
       const html5QrCode = new Html5Qrcode("qr-reader");
       html5QrCodeRef.current = html5QrCode;
 
@@ -66,7 +80,7 @@ export default function QRScanner() {
       console.error("Camera error:", error);
       toast({
         title: "Ошибка камеры",
-        description: "Не удалось запустить камеру. Проверьте разрешения.",
+        description: "Не удалось запустить камеру. Проверьте разрешения в настройках браузера.",
         variant: "destructive",
       });
     }
@@ -192,9 +206,17 @@ export default function QRScanner() {
             </div>
             <div>
               <h2 className="text-2xl font-bold mb-2">Готов к сканированию</h2>
-              <p className="text-muted-foreground">
+              <p className="text-muted-foreground mb-4">
                 Нажмите кнопку для запуска камеры и сканирования QR-кода
               </p>
+              <div className="bg-muted/50 p-4 rounded-lg text-sm text-left">
+                <p className="font-semibold mb-2">📱 Важно:</p>
+                <ul className="space-y-1 text-muted-foreground">
+                  <li>• При первом запуске браузер запросит разрешение на камеру</li>
+                  <li>• Нажмите "Разрешить" для доступа к камере</li>
+                  <li>• Для работы требуется HTTPS соединение</li>
+                </ul>
+              </div>
             </div>
             <Button
               size="lg"
