@@ -114,12 +114,24 @@ export default function QRScanner() {
         console.log("Length:", decodedText.length);
         
         // Extract UUID from the text (it might be a URL or have extra text)
-        // UUID format: xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
-        const uuidPattern = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
-        const match = decodedText.match(uuidPattern);
+        // Look for UUID after /verify/ in the URL
+        // Format: https://domain.com/verify/xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
+        let qrCode: string | null = null;
         
-        if (!match) {
-          console.log("No UUID found in QR code:", decodedText);
+        // Try to find /verify/ pattern first (most reliable)
+        const verifyMatch = decodedText.match(/\/verify\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i);
+        if (verifyMatch) {
+          qrCode = verifyMatch[1];
+        } else {
+          // Fallback: try to find the LAST UUID in the string (more likely to be the actual QR code)
+          const allUUIDs = decodedText.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi);
+          if (allUUIDs && allUUIDs.length > 0) {
+            qrCode = allUUIDs[allUUIDs.length - 1];
+          }
+        }
+        
+        if (!qrCode) {
+          console.log("No valid UUID found in QR code:", decodedText);
           toast({
             title: "Неверный формат",
             description: "QR-код не содержит идентификатор пропуска.",
@@ -129,7 +141,6 @@ export default function QRScanner() {
           return;
         }
 
-        const qrCode = match[0];
         console.log("Valid UUID extracted:", qrCode);
         
         // Show toast to user
