@@ -4,11 +4,23 @@
 
 This project is an automated vehicle pass management system for VIP lodge members. It allows users to request single-use vehicle passes via a step-by-step Telegram bot dialog or a web dashboard. The system generates QR codes for verification and provides an administrative interface for managing users and passes. Its main purpose is to control vehicle access to restricted areas with mobile-first verification.
 
-## Recent Changes (October 31, 2025)
+## Recent Changes (November 1, 2025)
 
-### Role-Based Architecture Migration (Latest)
+### Critical QR Scanner Fixes (Latest)
+- **Fixed UUID extraction bug**: QR scanner now correctly extracts QR code from URLs containing multiple UUIDs (domain ID vs. actual QR code)
+- **Smart pattern matching**: Prioritizes UUID after `/verify/` path, falls back to last UUID in string
+- **Scanner timing improvements**: Added 1.5-second warmup period after camera start and 2-second minimum interval between scans
+- **Prevents premature scanning**: Ignores empty/short scans and duplicate rapid scans
+
+### Authentication & Verification Improvements
+- **Admin login cache fix**: Added query cache invalidation after successful login to prevent redirect loops
+- **Universal verification API**: `/api/verify/:code` now accepts both QR codes and pass IDs
+- **Enhanced CSV export**: Added QR code column to pass exports for easier manual verification
+- **Password security audit**: Removed password field from all API responses and CSV exports
+
+### Role-Based Architecture Migration (October 31, 2025)
 - **Unified users table with role-based system**: Migrated from separate `controllers` table to single `users` table with `role` field ("user", "controller", "admin")
-- **Username/password authentication**: Added `username` and `password` fields to users table for controllers and admins
+- **Username/password authentication**: Added `username` and `password` fields to users table for controllers and admins with bcrypt hashing
 - **Flexible field requirements**: VIP members (role="user") require `telegramId`, `vipLodgeNumber`, `phoneNumber`; Controllers/admins require `username`, `password`
 - **Updated admin interface**: Users page now supports creating all three user types with role-specific form fields
 - **Controller authentication API**: `/api/controller/login` validates username/password and checks role (controller or admin only)
